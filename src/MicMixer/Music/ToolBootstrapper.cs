@@ -18,9 +18,9 @@ namespace MicMixer.Music;
 /// </summary>
 public sealed class ToolBootstrapper
 {
-    private const string YtDlpVersion = "2026.10.26";
+    private const string YtDlpVersion = "2026.12.06";
     private const string YtDlpDownloadUrl = "https://github.com/yt-dlp/yt-dlp/releases/download/" + YtDlpVersion + "/yt-dlp.exe";
-    private const string YtDlpSha256 = "f5389d3698ecde4ef06f4e6b1ce0294fe9ac1396228c8990b8d3416d6d177a7d";
+    private const string YtDlpSha256 = "ac8abef21e2c2a6a341cff7969b05497aad40390b22beb5ab1bd1cdcf8792df5";
 
     // FFmpeg-Builds keeps only its 14 newest builds plus the last build of each of the
     // last 24 months, so the pinned build must be a month-end one.
