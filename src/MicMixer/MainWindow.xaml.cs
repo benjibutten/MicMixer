@@ -106,6 +106,10 @@ public partial class MainWindow : Window, IMicMixerControlHost
     private bool _isUpdatingUi;
     private bool _isReallyClosing;
     private bool _devicesLoaded;
+    /// <summary>The devices Windows used by default at the last device read; the default entries stand for them.</summary>
+    private AudioDeviceOption? _defaultInput;
+    private AudioDeviceOption? _defaultOutput;
+    private bool _windowsDefaultChanged;
     private bool _startupCompleted;
     private string? _deviceLoadError;
     private MicStatus _lastTrayStatus = MicStatus.Stopped;
@@ -326,7 +330,8 @@ public partial class MainWindow : Window, IMicMixerControlHost
 
     /// <summary>
     /// Follows devices coming and going, so the cards about a missing mic, cable or
-    /// monitor clear themselves once the device is plugged back in.
+    /// monitor clear themselves once the device is plugged back in, and the Windows
+    /// default device changing, so the choices that follow it move along.
     /// </summary>
     private void StartWatchingDevices()
     {
@@ -338,6 +343,15 @@ public partial class MainWindow : Window, IMicMixerControlHost
             _deviceNotifications.DeviceAdded += (_, _) => RestartDeviceChangeTimer();
             _deviceNotifications.DeviceRemoved += (_, _) => RestartDeviceChangeTimer();
             _deviceNotifications.DeviceStateChanged += (_, _) => RestartDeviceChangeTimer();
+            _deviceNotifications.DefaultDeviceChanged += (_, change) =>
+            {
+                // Windows reports one change once per role; the default entries follow Console.
+                if (change.Role == Role.Console)
+                {
+                    _windowsDefaultChanged = true;
+                    RestartDeviceChangeTimer();
+                }
+            };
         }
         catch (Exception ex)
         {
@@ -356,17 +370,93 @@ public partial class MainWindow : Window, IMicMixerControlHost
     {
         _deviceChangeTimer.Stop();
 
-        // Devices cannot change under a running route, and the cards describe what the
-        // route is actually using, so wait for routing to stop before reading them.
         // A refresh already under way may have listed the devices before this change.
-        if (_router.IsRouting || _isStartingRouting || _isDevicesLoading)
+        if (_isStartingRouting || _isDevicesLoading)
         {
             _deviceChangeTimer.Start();
             return;
         }
 
+        // Devices cannot change under a running route, and the cards describe what the
+        // route is actually using, so wait for routing to stop before reading them.
+        // Only a choice that follows the Windows default moves while the route runs.
+        if (_router.IsRouting)
+        {
+            _deviceChangeTimer.Start();
+            if (_windowsDefaultChanged)
+            {
+                _windowsDefaultChanged = false;
+                _ = FollowWindowsDefaultsAsync();
+            }
+
+            return;
+        }
+
+        _windowsDefaultChanged = false;
         Log.Information("Audio endpoints changed; reading the device list again.");
         _ = RefreshDevicesAsync();
+    }
+
+    /// <summary>
+    /// Moves the choices that follow the Windows default device onto the current one
+    /// under a running route. Monitoring switches in place. The normal mic is open for
+    /// the whole route, so the route restarts on the new microphone.
+    /// </summary>
+    private async Task FollowWindowsDefaultsAsync()
+    {
+        try
+        {
+            ActiveAudioDevices devices = await Task.Run(AudioDevices.EnumerateActive);
+
+            if (!_router.IsRouting || _isStartingRouting)
+            {
+                // The settle timer is still running and takes it from here.
+                _windowsDefaultChanged = true;
+                return;
+            }
+
+            bool micMoved = SelectedDeviceId(DryInputCombo) == AudioDevices.DefaultDeviceId
+                && devices.DefaultInput?.Id != _defaultInput?.Id;
+            if (micMoved)
+            {
+                Log.Information("The Windows default microphone changed; restarting routing on it.");
+                StopRouting();
+                await RefreshDevicesAsync();
+                await StartRoutingAsync();
+                return;
+            }
+
+            _defaultInput = devices.DefaultInput;
+            _defaultOutput = devices.DefaultOutput;
+            RenameDefaultEntry(DryInputCombo, _defaultInput);
+            RenameDefaultEntry(MonitorDeviceCombo, _defaultOutput);
+            await ApplyMonitorConfigAsync();
+            UpdateStatusText();
+        }
+        catch (Exception ex)
+        {
+            Log.Warning(ex, "Could not follow the Windows default device.");
+        }
+    }
+
+    /// <summary>Names a list's default entry after the device Windows uses now, keeping the selection.</summary>
+    private void RenameDefaultEntry(System.Windows.Controls.ComboBox combo, AudioDeviceOption? windowsDefault)
+    {
+        var selected = combo.SelectedItem as AudioDeviceOption;
+        var devices = ((IEnumerable<AudioDeviceOption>)combo.ItemsSource).Where(device => device.Id != AudioDevices.DefaultDeviceId);
+        List<AudioDeviceOption> choices = AudioDevices.WithDefaultEntry(devices, windowsDefault);
+
+        bool wasUpdating = _isUpdatingUi;
+        _isUpdatingUi = true;
+        try
+        {
+            combo.ItemsSource = choices;
+            combo.SelectedItem = selected?.Id == AudioDevices.DefaultDeviceId ? choices[0] : selected;
+        }
+        finally
+        {
+            _isUpdatingUi = wasUpdating;
+        }
     }
 
     /// <summary>
@@ -402,7 +492,9 @@ public partial class MainWindow : Window, IMicMixerControlHost
         try
         {
             App.StartupTrace("Device refresh started");
-            var (inputs, outputs) = await Task.Run(AudioDevices.EnumerateActive);
+            var (inputs, outputs, defaultInput, defaultOutput) = await Task.Run(AudioDevices.EnumerateActive);
+            _defaultInput = defaultInput;
+            _defaultOutput = defaultOutput;
 
             _isUpdatingUi = true;
 
@@ -411,13 +503,14 @@ public partial class MainWindow : Window, IMicMixerControlHost
                 // Every combo change is written to _settings at once, so _settings (not the
                 // combos) holds the choice. A missing device gets a stand-in in the combo while
                 // _settings keeps the chosen id; UpdateProblems reports the difference.
-                DryInputCombo.ItemsSource = inputs;
+                List<AudioDeviceOption> micChoices = AudioDevices.WithDefaultEntry(inputs, defaultInput);
+                DryInputCombo.ItemsSource = micChoices;
                 ModdedInputCombo.ItemsSource = ModifiedVoiceOptions;
                 ExternalModdedInputCombo.ItemsSource = inputs;
                 OutputDeviceCombo.ItemsSource = outputs;
 
                 var drySelection = AudioDevices.SelectInput(
-                    inputs,
+                    micChoices,
                     _settings.NormalInputDeviceId,
                     AudioDevices.LooksLikeNormalMic);
 
@@ -429,15 +522,16 @@ public partial class MainWindow : Window, IMicMixerControlHost
                     inputs,
                     _settings.ModdedInputDeviceId,
                     AudioDevices.LooksLikeVoiceModDevice,
-                    drySelection?.Id);
+                    NormalMicDevice?.Id);
                 // Excluding the normal mic means a guess never aliases it; only a deliberate
                 // choice of the same device (Enable warns about it) can.
                 ExternalModdedInputCombo.SelectedItem = moddedSelection;
 
                 OutputDeviceCombo.SelectedItem = AudioDevices.SelectCableOutput(outputs, _settings.OutputDeviceId);
 
-                MonitorDeviceCombo.ItemsSource = outputs;
-                MonitorDeviceCombo.SelectedItem = AudioDevices.SelectMonitor(outputs, _settings.MusicMonitorDeviceId);
+                List<AudioDeviceOption> monitorChoices = AudioDevices.WithDefaultEntry(outputs, defaultOutput);
+                MonitorDeviceCombo.ItemsSource = monitorChoices;
+                MonitorDeviceCombo.SelectedItem = AudioDevices.SelectMonitor(monitorChoices, _settings.MusicMonitorDeviceId);
 
                 // Strict id match only — never auto-pick a replacement. With the
                 // feature enabled, a silently substituted device would play the
@@ -530,13 +624,21 @@ public partial class MainWindow : Window, IMicMixerControlHost
         bool skipModded = modifiedVoiceMode == ModifiedVoiceMode.None;
         var moddedInput = ExternalModdedInputCombo.SelectedItem as AudioDeviceOption;
 
-        if (DryInputCombo.SelectedItem is not AudioDeviceOption dryInput ||
+        if (NormalMicDevice is not AudioDeviceOption dryInput ||
             OutputDeviceCombo.SelectedItem is not AudioDeviceOption output ||
             (modifiedVoiceMode == ModifiedVoiceMode.ExternalMicrophone && moddedInput == null))
         {
             StatusText.Text = modifiedVoiceMode == ModifiedVoiceMode.ExternalMicrophone
                 ? "Select a normal mic, the voice changer app's microphone and a virtual cable in Settings › Devices."
                 : "Select a normal mic and a virtual cable in Settings › Devices.";
+            return;
+        }
+
+        // Hard-block: nobody chose this device, and recording the cable's own end
+        // would feed the mix back into itself.
+        if (DefaultMicIsACable)
+        {
+            StatusText.Text = DefaultMicIsACableText;
             return;
         }
 
@@ -820,6 +922,8 @@ public partial class MainWindow : Window, IMicMixerControlHost
             && OutputDeviceCombo.SelectedItem is AudioDeviceOption output)
         {
             _settings.OutputDeviceId = output.Id;
+            // Monitoring that follows the Windows default stays off the cable.
+            _ = ApplyMonitorConfigAsync();
         }
 
         ApplyModdedMicUiState();
@@ -1217,9 +1321,9 @@ public partial class MainWindow : Window, IMicMixerControlHost
         if (_router.IsRouting || _isStartingRouting) return;
         try
         {
-            var input = DryInputCombo.SelectedItem as AudioDeviceOption;
+            AudioDeviceOption? input = NormalMicDevice;
             var dialog = new VoiceDesignerDialog(VoiceProfileCombo.SelectedItem as VoiceProfile,
-                input?.Id, input?.FriendlyName, (MonitorDeviceCombo.SelectedItem as AudioDeviceOption)?.Id,
+                input?.Id, input?.FriendlyName, MonitorDevice?.Id,
                 (OutputDeviceCombo.SelectedItem as AudioDeviceOption)?.Id ?? _settings.OutputDeviceId) { Owner = Window.GetWindow(CreateVoiceButton) };
             if (dialog.ShowDialog() == true && dialog.SavedProfile is { } profile)
             {
@@ -1909,7 +2013,7 @@ public partial class MainWindow : Window, IMicMixerControlHost
 
         // Enable asks for a second click on these devices. They are the saved ones,
         // and nobody is there to click.
-        _acknowledgedSameMicId = SelectedDeviceId(DryInputCombo);
+        _acknowledgedSameMicId = NormalMicDevice?.Id;
         _acknowledgedNonCableOutputId = SelectedDeviceId(OutputDeviceCombo);
         await StartRoutingAsync();
     }
@@ -2456,6 +2560,10 @@ public partial class MainWindow : Window, IMicMixerControlHost
                 $"Your normal mic is not connected.{UsingInstead(DryInputCombo)}",
                 "Devices…", DevicesPage));
         }
+        else if (DefaultMicIsACable)
+        {
+            problems.Add(new Problem(DefaultMicIsACableText, "Devices…", DevicesPage));
+        }
 
         if (CurrentModifiedVoiceMode == ModifiedVoiceMode.ExternalMicrophone
             && _settings.ModdedInputDeviceId != null
@@ -2489,6 +2597,12 @@ public partial class MainWindow : Window, IMicMixerControlHost
                 $"Your monitoring device is not connected.{UsingInstead(MonitorDeviceCombo)}",
                 "Devices…", DevicesPage));
         }
+        else if (_settings.MonitorEnabled && !_isExternalMode && DefaultMonitorIsTheCable)
+        {
+            problems.Add(new Problem(
+                "Windows plays to your virtual cable by default, so monitoring is off: the music would reach the cable twice. Choose your headphones or speakers for monitoring.",
+                "Devices…", DevicesPage));
+        }
 
         if (_settings.SecondaryOutputEnabled)
         {
@@ -2508,6 +2622,29 @@ public partial class MainWindow : Window, IMicMixerControlHost
     }
 
     private static string? SelectedDeviceId(System.Windows.Controls.ComboBox combo) => (combo.SelectedItem as AudioDeviceOption)?.Id;
+
+    /// <summary>The microphone the normal mic choice means right now: the chosen one, or the one Windows uses by default.</summary>
+    private AudioDeviceOption? NormalMicDevice => DeviceBehind(DryInputCombo, _defaultInput);
+
+    /// <summary>
+    /// The device the monitoring choice means right now. None while it follows a Windows
+    /// default that is the virtual cable itself.
+    /// </summary>
+    private AudioDeviceOption? MonitorDevice => DefaultMonitorIsTheCable ? null : DeviceBehind(MonitorDeviceCombo, _defaultOutput);
+
+    private static AudioDeviceOption? DeviceBehind(System.Windows.Controls.ComboBox combo, AudioDeviceOption? windowsDefault) =>
+        SelectedDeviceId(combo) == AudioDevices.DefaultDeviceId ? windowsDefault : combo.SelectedItem as AudioDeviceOption;
+
+    private bool DefaultMicIsACable => SelectedDeviceId(DryInputCombo) == AudioDevices.DefaultDeviceId
+        && _defaultInput != null
+        && AudioDevices.LooksLikeVirtualCable(_defaultInput);
+
+    private string DefaultMicIsACableText =>
+        $"Windows uses {_defaultInput?.FriendlyName} as its default microphone, which looks like a virtual cable, so routing will not start: the mix could feed back into itself. Choose the microphone you speak into in Settings › Devices.";
+
+    private bool DefaultMonitorIsTheCable => SelectedDeviceId(MonitorDeviceCombo) == AudioDevices.DefaultDeviceId
+        && _defaultOutput != null
+        && _defaultOutput.Id == SelectedDeviceId(OutputDeviceCombo);
 
     private static string UsingInstead(System.Windows.Controls.ComboBox combo) =>
         combo.SelectedItem is AudioDeviceOption standIn ? $" Using {standIn.FriendlyName} until it is back." : string.Empty;
@@ -4451,9 +4588,7 @@ public partial class MainWindow : Window, IMicMixerControlHost
         bool enabled = _settings.MonitorEnabled && !_isExternalMode;
         // The combo contributes only the currently available runtime endpoint.
         // It never writes the persisted preference during device discovery.
-        string? deviceId = enabled
-            ? (MonitorDeviceCombo.SelectedItem as AudioDeviceOption)?.Id
-            : null;
+        string? deviceId = enabled ? MonitorDevice?.Id : null;
 
         try
         {
@@ -4464,7 +4599,7 @@ public partial class MainWindow : Window, IMicMixerControlHost
             // speakers by itself. It resumes when the chosen device is back, or on Play.
             bool isStandIn = deviceId != null
                 && _settings.MusicMonitorDeviceId != null
-                && deviceId != _settings.MusicMonitorDeviceId;
+                && SelectedDeviceId(MonitorDeviceCombo) != _settings.MusicMonitorDeviceId;
             if (!isStandIn)
             {
                 ResumeMusicIfAutoPaused();

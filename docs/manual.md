@@ -89,6 +89,15 @@ Secondary output, Music and General.
 - MicMixer never replaces a saved device with a stand-in without saying so, and
   starting routing never overwrites the saved devices. Devices coming and going are
   noticed while routing is off, so a card clears itself once the device is back.
+- **Normal mic** and **Monitoring** each start with a **Windows default** entry,
+  named after the device Windows uses right now. Choose it to follow Windows
+  instead of one fixed device: when the default changes, monitoring moves at once
+  and a running route restarts on the new microphone. If the microphone in use is
+  unplugged, routing stops instead, so another microphone never goes live by
+  itself; click Enable to go on with the new default. If the default microphone
+  looks like a virtual cable, routing does not start, and if the default playback
+  device is the cable the mix goes to, monitoring stays off. A card says so in
+  both cases. The virtual cable and the secondary output are always a fixed device.
 - Music card controls (volumes, monitoring on/off, the music routing toggles,
   source mode), the voice changer and its voice, and music folders are saved as
   they change.

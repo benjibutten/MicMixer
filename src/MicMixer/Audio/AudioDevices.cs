@@ -5,15 +5,55 @@ namespace MicMixer.Audio;
 internal sealed record AudioDeviceOption(string Id, string FriendlyName);
 
 /// <summary>
+/// The active endpoints of both directions, and the ones Windows uses by default.
+/// A default is null when the direction has no device.
+/// </summary>
+internal sealed record ActiveAudioDevices(
+    List<AudioDeviceOption> Inputs,
+    List<AudioDeviceOption> Outputs,
+    AudioDeviceOption? DefaultInput,
+    AudioDeviceOption? DefaultOutput);
+
+/// <summary>
 /// Active Windows audio endpoints, and how MicMixer recognizes and pre-selects them.
 /// Windows has no "virtual device" flag, so recognition is by driver naming.
 /// </summary>
 internal static class AudioDevices
 {
-    public static (List<AudioDeviceOption> Inputs, List<AudioDeviceOption> Outputs) EnumerateActive()
+    /// <summary>Saved in place of an endpoint id by a choice that follows the Windows default device.</summary>
+    public const string DefaultDeviceId = "default";
+
+    public static ActiveAudioDevices EnumerateActive()
     {
         using var enumerator = new MMDeviceEnumerator();
-        return (Read(enumerator, DataFlow.Capture), Read(enumerator, DataFlow.Render));
+        return new ActiveAudioDevices(
+            Read(enumerator, DataFlow.Capture),
+            Read(enumerator, DataFlow.Render),
+            ReadDefault(enumerator, DataFlow.Capture),
+            ReadDefault(enumerator, DataFlow.Render));
+    }
+
+    /// <summary>
+    /// <paramref name="devices"/> with the entry that follows the Windows default device
+    /// first, named after the device it currently means.
+    /// </summary>
+    public static List<AudioDeviceOption> WithDefaultEntry(IEnumerable<AudioDeviceOption> devices, AudioDeviceOption? windowsDefault)
+    {
+        string name = windowsDefault == null ? "Windows default (no device)" : $"Windows default: {windowsDefault.FriendlyName}";
+        return [new AudioDeviceOption(DefaultDeviceId, name), .. devices];
+    }
+
+    private static AudioDeviceOption? ReadDefault(MMDeviceEnumerator enumerator, DataFlow dataFlow)
+    {
+        if (!enumerator.TryGetDefaultAudioEndpoint(dataFlow, Role.Console, out MMDevice? device) || device == null)
+        {
+            return null;
+        }
+
+        using (device)
+        {
+            return new AudioDeviceOption(device.ID, device.FriendlyName);
+        }
     }
 
     private static List<AudioDeviceOption> Read(MMDeviceEnumerator enumerator, DataFlow dataFlow)
@@ -77,9 +117,10 @@ internal static class AudioDevices
     {
         // The recording end of a cable is a microphone to Windows, but as a source it
         // would feed the mix back into itself. It is never guessed; no device is safer.
+        var guessable = Guessable(devices).Where(device => device.Id != excludedId);
         return devices.FirstOrDefault(device => device.Id == preferredId)
-            ?? devices.FirstOrDefault(device => device.Id != excludedId && heuristic(device))
-            ?? devices.FirstOrDefault(device => device.Id != excludedId && !LooksLikeVirtualCable(device));
+            ?? guessable.FirstOrDefault(heuristic)
+            ?? guessable.FirstOrDefault(device => !LooksLikeVirtualCable(device));
     }
 
     public static AudioDeviceOption? SelectCableOutput(IReadOnlyList<AudioDeviceOption> devices, string? preferredId)
@@ -101,7 +142,11 @@ internal static class AudioDevices
     public static AudioDeviceOption? SelectMonitor(IReadOnlyList<AudioDeviceOption> devices, string? preferredId)
     {
         return devices.FirstOrDefault(device => device.Id == preferredId)
-            ?? devices.FirstOrDefault(device => !LooksLikeVirtualCable(device))
-            ?? devices.FirstOrDefault();
+            ?? Guessable(devices).FirstOrDefault(device => !LooksLikeVirtualCable(device))
+            ?? Guessable(devices).FirstOrDefault();
     }
+
+    /// <summary>The devices a guess may land on. Following the Windows default is only ever a deliberate choice.</summary>
+    private static IEnumerable<AudioDeviceOption> Guessable(IEnumerable<AudioDeviceOption> devices) =>
+        devices.Where(device => device.Id != DefaultDeviceId);
 }
