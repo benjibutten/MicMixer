@@ -130,6 +130,29 @@ jobs:
             -p:InformationalVersion="${{ steps.meta.outputs.version }}+${{ github.sha }}" `
             -o $publishDir
 
+      - name: Check that the published app starts
+        # The test suite runs unbundled assemblies, so only this step catches a
+        # single-file executable that crashes at startup.
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $app = Start-Process "artifacts/publish/$env:RUNTIME_ID/MicMixer.exe" -ArgumentList "--startup-benchmark" -PassThru
+          # Without a cached handle, ExitCode is empty once the process has exited.
+          $null = $app.Handle
+
+          if (-not $app.WaitForExit(60000))
+          {
+            Stop-Process -Id $app.Id -Force
+            throw "MicMixer did not finish starting within 60 seconds."
+          }
+
+          if ($app.ExitCode -ne 0)
+          {
+            Get-WinEvent -FilterHashtable @{ LogName = "Application"; ProviderName = ".NET Runtime" } -MaxEvents 1 -ErrorAction SilentlyContinue |
+              ForEach-Object { Write-Host $_.Message }
+            throw "MicMixer crashed at startup with exit code $($app.ExitCode)."
+          }
+
       - name: Code sign executable when configured
         id: codesign
         shell: pwsh

@@ -2,6 +2,9 @@
 
 <!-- Update this list together with user-visible changes under src/. -->
 
+- **MicMixer starts again.** Version 2026.12.1 closed right away when you
+  started it. If you have that version, download the installer and run it over
+  the existing installation. Your settings are kept.
 - **Follow the Windows default device.** The lists for **Normal mic** and
   **Monitoring** start with a **Windows default** entry. Choose it and MicMixer
   uses the device Windows uses, also when you switch it in Windows while

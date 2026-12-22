@@ -70,4 +70,13 @@
     <PackageReference Include="Serilog.Sinks.File" Version="8.0.0" />
   </ItemGroup>
 
+  <!-- These WPF assemblies contain native code and crash the app at startup when loaded
+       from inside the single-file bundle: https://github.com/dotnet/wpf/issues/11842 -->
+  <Target Name="KeepMixedModeAssembliesOutOfBundle" AfterTargets="ComputeResolvedFilesToPublishList">
+    <ItemGroup>
+      <ResolvedFileToPublish Condition="'%(Filename)' == 'DirectWriteForwarder' or '%(Filename)' == 'System.Printing'"
+                             ExcludeFromSingleFile="true" />
+    </ItemGroup>
+  </Target>
+
 </Project>
