@@ -9,7 +9,8 @@ most common uses:
 
 ## Requirements
 
-- Windows 10 or Windows 11, x64.
+- Windows 10 or Windows 11, x64, on a processor with SSE4.2 and POPCNT. Nearly
+  every PC since about 2010 has them.
 - A microphone.
 - A virtual audio cable. [VB-CABLE](https://vb-audio.com/Cable/) is recommended.
 - Optional: Voicemod or another voice changer that has its own microphone device.

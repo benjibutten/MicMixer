@@ -57,7 +57,7 @@ locks or new allocation takes place in the audio callback.
 ## Verification
 
 Run `pwsh -File scripts/Test.ps1` to build and execute all public tests. Alternatively, execute the built
-`tests/MicMixer.Tests/bin/Release/net10.0-windows10.0.19041.0/MicMixer.Tests.exe -noLogo`.
+`tests/MicMixer.Tests/bin/Release/net11.0-windows10.0.19041.0/MicMixer.Tests.exe -noLogo`.
 The current project uses the xUnit executable runner; the solution-level testing
 platform command can report zero tests and must not be treated as success.
 Public tests use synthetic signals and generic parameters.

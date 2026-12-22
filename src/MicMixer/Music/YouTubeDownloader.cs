@@ -1,7 +1,7 @@
+using System.Diagnostics;
 using System.IO;
 using System.Text;
 using System.Text.RegularExpressions;
-using CliWrap;
 using MicMixer.Admin;
 using Serilog;
 
@@ -179,20 +179,68 @@ public sealed partial class YouTubeDownloader
                 fileName, arguments, environment, onOutputLine, onErrorLine, cancellationToken);
         }
 
-        var result = await Cli.Wrap(fileName)
-            .WithEnvironmentVariables(env =>
+        return await RunProcessAsync(
+            fileName, arguments, environment, onOutputLine, onErrorLine, cancellationToken);
+    }
+
+    /// <summary>
+    /// Runs <paramref name="fileName"/> to completion with nothing to read on standard
+    /// input, passing every line it writes to <paramref name="onOutputLine"/> or
+    /// <paramref name="onErrorLine"/>, and returns its exit code. Cancelling ends the
+    /// program and everything it started, then throws <see cref="OperationCanceledException"/>.
+    /// </summary>
+    internal static async Task<int> RunProcessAsync(
+        string fileName,
+        IReadOnlyList<string> arguments,
+        IReadOnlyDictionary<string, string> environment,
+        Action<string> onOutputLine,
+        Action<string> onErrorLine,
+        CancellationToken cancellationToken)
+    {
+        var startInfo = new ProcessStartInfo(fileName, arguments)
+        {
+            CreateNoWindow = true,
+            KillOnParentExit = true,
+            RedirectStandardInput = true,
+            RedirectStandardOutput = true,
+            RedirectStandardError = true,
+            StandardOutputEncoding = Encoding.UTF8,
+            StandardErrorEncoding = Encoding.UTF8
+        };
+        foreach ((string name, string value) in environment)
+        {
+            startInfo.Environment[name] = value;
+        }
+
+        using Process process = Process.Start(startInfo)!;
+        try
+        {
+            // A tool that asks a question gets end-of-file, not a wait for an answer nobody can type.
+            process.StandardInput.Close();
+
+            await foreach (ProcessOutputLine line in process.ReadAllLinesAsync(cancellationToken).ConfigureAwait(false))
             {
-                foreach ((string name, string value) in environment)
+                if (line.StandardError)
                 {
-                    env.Set(name, value);
+                    onErrorLine(line.Content);
                 }
-            })
-            .WithArguments(arguments)
-            .WithValidation(CommandResultValidation.None)
-            .WithStandardOutputPipe(PipeTarget.ToDelegate(onOutputLine, Encoding.UTF8))
-            .WithStandardErrorPipe(PipeTarget.ToDelegate(onErrorLine, Encoding.UTF8))
-            .ExecuteAsync(cancellationToken);
-        return result.ExitCode;
+                else
+                {
+                    onOutputLine(line.Content);
+                }
+            }
+
+            await process.WaitForExitAsync(cancellationToken).ConfigureAwait(false);
+            return process.ExitCode;
+        }
+        finally
+        {
+            // Cancelling stops the reading but leaves the tool running.
+            if (!process.HasExited)
+            {
+                process.Kill(entireProcessTree: true);
+            }
+        }
     }
 
     private static string ExtractErrorMessage(string stderr)
