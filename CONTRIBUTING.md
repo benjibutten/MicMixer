@@ -2,7 +2,7 @@
 
 ## Build and test
 
-The app is in `src/MicMixer` and targets `net10.0-windows`.
+The app is in `src/MicMixer` and targets `net11.0-windows`.
 
 ```powershell
 dotnet build .\MicMixer.slnx

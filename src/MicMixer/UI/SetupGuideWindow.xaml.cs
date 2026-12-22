@@ -79,9 +79,11 @@ internal partial class SetupGuideWindow : Window
     /// <summary>Reads the devices again, keeping what is selected where it still exists.</summary>
     private void LoadDevices(string? micId, string? externalId, string? outputId, string? monitorId)
     {
+        AudioDeviceOption? defaultInput = null;
+        AudioDeviceOption? defaultOutput = null;
         try
         {
-            (_inputs, _outputs) = AudioDevices.EnumerateActive();
+            (_inputs, _outputs, defaultInput, defaultOutput) = AudioDevices.EnumerateActive();
         }
         catch (Exception ex)
         {
@@ -90,14 +92,17 @@ internal partial class SetupGuideWindow : Window
             _outputs = [];
         }
 
-        MicCombo.ItemsSource = _inputs;
-        MicCombo.SelectedItem = AudioDevices.SelectInput(_inputs, micId, AudioDevices.LooksLikeNormalMic);
+        List<AudioDeviceOption> micChoices = AudioDevices.WithDefaultEntry(_inputs, defaultInput);
+        MicCombo.ItemsSource = micChoices;
+        MicCombo.SelectedItem = AudioDevices.SelectInput(micChoices, micId, AudioDevices.LooksLikeNormalMic);
+        string? micDeviceId = SelectedId(MicCombo) == AudioDevices.DefaultDeviceId ? defaultInput?.Id : SelectedId(MicCombo);
         ExternalMicCombo.ItemsSource = _inputs;
-        ExternalMicCombo.SelectedItem = AudioDevices.SelectInput(_inputs, externalId, AudioDevices.LooksLikeVoiceModDevice, SelectedId(MicCombo));
+        ExternalMicCombo.SelectedItem = AudioDevices.SelectInput(_inputs, externalId, AudioDevices.LooksLikeVoiceModDevice, micDeviceId);
         OutputCombo.ItemsSource = _outputs;
         OutputCombo.SelectedItem = AudioDevices.SelectCableOutput(_outputs, outputId);
-        MonitorCombo.ItemsSource = _outputs;
-        MonitorCombo.SelectedItem = AudioDevices.SelectMonitor(_outputs, monitorId);
+        List<AudioDeviceOption> monitorChoices = AudioDevices.WithDefaultEntry(_outputs, defaultOutput);
+        MonitorCombo.ItemsSource = monitorChoices;
+        MonitorCombo.SelectedItem = AudioDevices.SelectMonitor(monitorChoices, monitorId);
 
         NoMicText.Visibility = _inputs.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
         UpdateCableTexts();

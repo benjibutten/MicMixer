@@ -3,7 +3,8 @@ MICMIXER - INSTALLATION AND QUICK START
 
 Requirements
 ------------
-- Windows 10 or Windows 11 (64-bit).
+- Windows 10 or Windows 11 (64-bit), on a processor with SSE4.2 and POPCNT.
+  Nearly every PC since about 2010 has them.
 - A microphone.
 - A virtual audio device. VB-CABLE is recommended if you do not already use
   another virtual audio driver: https://vb-audio.com/Cable/

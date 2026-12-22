@@ -2,15 +2,20 @@
 
 <!-- Update this list together with user-visible changes under src/. -->
 
-- **Routing can start by itself.** Tick **Enable when MicMixer starts** under
-  the Enable button and you no longer have to click Enable after every start.
-  If one of your saved devices is not connected, routing waits for you instead of
-  starting on another device.
-- **The tray icon stays on the taskbar.** Windows 11 puts new tray icons in the
-  overflow menu behind the arrow. MicMixer now moves its icon out next to the
-  clock. If you have already placed the icon yourself in Windows settings, your
-  choice is kept.
-- **A newer audio library.** MicMixer now uses NAudio 3.3.0 instead of 3.0.0. It
-  fixes a mic that could lose audio when it runs at another sample rate than the
-  virtual cable, seeking in some MP3 files starting over from the beginning, and
-  capture or playback that could fail to start again after a stop.
+- **Follow the Windows default device.** The lists for **Normal mic** and
+  **Monitoring** start with a **Windows default** entry. Choose it and MicMixer
+  uses the device Windows uses, also when you switch it in Windows while
+  routing is on. A specific device is still the choice that never moves.
+- **MicMixer voices sound cleaner.** The two starter voices are less rough,
+  most of all on a low voice; in exchange they add 20 ms more delay (60 ms
+  instead of 40). **Create a voice** now starts on the
+  **Time-domain** pitch engine, which has the least delay. Choose **Signalsmith**
+  when you want to adjust resonance separately from pitch. Voices you have
+  already saved keep their settings.
+- **The level rings show quiet sound.** The rings in the overlay and the stream
+  overlay now reach down to −60 dBFS instead of −42, so music at a low volume
+  moves the ring instead of leaving it empty. The colors mean the same levels
+  as before.
+- **Downloads keep up with the sites.** MicMixer now uses yt-dlp 2026.12.12. It is
+  fetched the next time you download something. The download panel shows
+  progress again and tells you when MP3 conversion starts.

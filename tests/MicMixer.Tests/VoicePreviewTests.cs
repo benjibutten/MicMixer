@@ -79,7 +79,9 @@ public sealed class VoicePreviewTests
             correlation /= Math.Sqrt(energyA * energyB);
             if (correlation > bestCorrelation) { bestCorrelation = correlation; bestLag = lag; }
         }
-        Assert.InRange(48000d / bestLag, expectedHz - 4, expectedHz + 4);
+        // A short analysis window leaves a steady tone up to half a semitone off;
+        // 6 Hz is still well inside the 5-semitone move being checked.
+        Assert.InRange(48000d / bestLag, expectedHz - 6, expectedHz + 6);
     }
 
     [Fact]

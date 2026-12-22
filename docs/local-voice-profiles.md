@@ -57,7 +57,7 @@ locks or new allocation takes place in the audio callback.
 ## Verification
 
 Run `pwsh -File scripts/Test.ps1` to build and execute all public tests. Alternatively, execute the built
-`tests/MicMixer.Tests/bin/Release/net10.0-windows10.0.19041.0/MicMixer.Tests.exe -noLogo`.
+`tests/MicMixer.Tests/bin/Release/net11.0-windows10.0.19041.0/MicMixer.Tests.exe -noLogo`.
 The current project uses the xUnit executable runner; the solution-level testing
 platform command can report zero tests and must not be treated as success.
 Public tests use synthetic signals and generic parameters.
@@ -110,7 +110,8 @@ independent of the profile and the main processed-voice volume.
 Pitch and formant are the main voice-character controls. Warmth, clarity and air
 shape its tone, and texture adds saturation. Advanced controls expose EQ frequencies,
 compression, tonality and analysis timing. A larger analysis window can trade more
-live latency for smoother processing. The processing interval cannot exceed half
+live latency for smoother processing. See [Choosing a pitch engine](#choosing-a-pitch-engine)
+for how the interval affects low voices. The processing interval cannot exceed half
 the analysis window; breaking that rule blocks saving and says so next to the Save
 button. Frequency and compressor time sliders use a logarithmic scale so their
 useful low end stays reachable; every row shows its unit. Numeric fields accept
@@ -145,8 +146,9 @@ move the spectral envelope. The extra formant adjustments temper that shift,
 giving roughly +3/−3 semitones of net resonance movement in the tonal range,
 rather than exaggerating it. This follows the engine's
 [formant compensation behavior](https://github.com/Signalsmith-Audio/signalsmith-stretch#formant-compensation).
-Both starters use gentle 2:1 compression, no saturation and the existing 40 ms
-analysis window. Adjust Pitch to your input first, then Resonance adjustment.
+Both starters use gentle 2:1 compression, no saturation and the default 60 ms
+analysis window with a 20 ms processing interval. Adjust Pitch to your input
+first, then Resonance adjustment.
 
 Starters have stable reserved UUIDs and are loaded from the application, without
 creating files in AppData. Save voice always creates a new local UUID copy; imports
@@ -174,6 +176,32 @@ has already failed. While routing is active the profile list, **Create a voice**
 **Delete** are disabled with a tooltip that says why, instead of accepting the click
 and refusing afterwards.
 
+## Choosing a pitch engine
+
+The neutral starting point in the voice designer uses the time-domain engine.
+It has the least delay (about 25 ms at five semitones down and 45 ms at five up),
+lands exactly on the requested pitch, and stays clean on low and high voices. It
+cannot adjust resonance separately from pitch.
+
+Signalsmith adds that separate resonance adjustment, which is why both starters
+use it. Its delay equals the analysis window, 60 ms by default. Two things
+decide how clean it sounds:
+
+- **Processing interval.** Signalsmith smooths its spectrum over 1/interval Hz
+  before it looks for the harmonics of the voice. At 10 ms that is 100 Hz, and a
+  voice below roughly 130–150 Hz has harmonics closer together than that, so it
+  comes out rough. At the default 20 ms, voices down to about 85 Hz stay clean.
+- **Analysis window.** It needs to be about three intervals long. On voices from
+  about 120 Hz up, a 40 ms window with a 20 ms interval is rougher than 40 ms
+  with 10 ms.
+
+With windows this short, Signalsmith can land up to half a semitone off the
+requested pitch on a steady tone. Longer windows (120 ms with a 30 ms interval
+is the library's own default) are more exact and add more delay.
+
+Profiles saved with other timing keep it; open the profile in the designer and
+change **Analysis window** and **Processing interval** under Advanced to update one.
+
 ## Time-domain pitch engine (format 2)
 
 Profiles can choose the streaming resampling/WSOLA engine with `pitchEngine:
@@ -194,8 +222,8 @@ uses zero padding, trims the reported delay and preserves the original length.
 Independent formant adjustment is not implemented for this engine: it must be
 zero. The designer disables unsupported resonance/Signalsmith controls and shows
 the waveform window/search controls for time-domain profiles. Copies preserve the
-engine and save as format 2. The two original starter profiles remain unchanged;
-quality at their larger shifts should be auditioned before changing defaults.
+engine and save as format 2. The two starter profiles stay on Signalsmith for
+their resonance adjustment.
 
 Segment length is not total algorithmic latency. The processor reports the
 bounded window/search/FIR lookahead at the actual sample rate and pitch. This

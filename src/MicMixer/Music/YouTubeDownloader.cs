@@ -1,7 +1,7 @@
+using System.Diagnostics;
 using System.IO;
 using System.Text;
 using System.Text.RegularExpressions;
-using CliWrap;
 using MicMixer.Admin;
 using Serilog;
 
@@ -75,21 +75,8 @@ public sealed partial class YouTubeDownloader
         throw new InvalidOperationException(lastError ?? "yt-dlp failed without an error message.");
     }
 
-    /// <summary>
-    /// Runs yt-dlp once. Returns the created file (when yt-dlp reported one) and the
-    /// error message, which is null exactly when the run succeeded.
-    /// </summary>
-    private async Task<(string? ResultPath, string? Error)> RunYtDlpAsync(
-        string url,
-        string destinationFolder,
-        string? playerClient,
-        IProgress<DownloadProgress>? progress,
-        CancellationToken cancellationToken)
+    internal IReadOnlyList<string> BuildArguments(string url, string destinationFolder, string? playerClient)
     {
-        string? resultPath = null;
-        var errorOutput = new StringBuilder();
-        bool requiresJavaScriptRuntime = DownloadUrlValidator.IsYouTubeUrl(url);
-
         var arguments = new List<string>
         {
             "-x",
@@ -103,10 +90,12 @@ public sealed partial class YouTubeDownloader
             "--newline",
             "--no-simulate",
             "--print", "after_move:filepath",
+            // --print implies quiet mode, which hides both [download] and [ExtractAudio].
+            "--no-quiet",
             "-o", Path.Combine(destinationFolder, "%(title)s.%(ext)s")
         };
 
-        if (requiresJavaScriptRuntime)
+        if (DownloadUrlValidator.IsYouTubeUrl(url))
         {
             // Solving YouTube's "n" challenge needs a JavaScript runtime; without one
             // the media URLs stay scrambled and the transfer fails with HTTP 403.
@@ -121,24 +110,29 @@ public sealed partial class YouTubeDownloader
         }
 
         arguments.Add(url);
+        return arguments;
+    }
+
+    /// <summary>
+    /// Runs yt-dlp once. Returns the created file (when yt-dlp reported one) and the
+    /// error message, which is null exactly when the run succeeded.
+    /// </summary>
+    private async Task<(string? ResultPath, string? Error)> RunYtDlpAsync(
+        string url,
+        string destinationFolder,
+        string? playerClient,
+        IProgress<DownloadProgress>? progress,
+        CancellationToken cancellationToken)
+    {
+        string? resultPath = null;
+        var errorOutput = new StringBuilder();
+        var arguments = BuildArguments(url, destinationFolder, playerClient);
 
         void OnOutputLine(string line)
         {
-            if (line.StartsWith("[download]", StringComparison.Ordinal))
+            if (ParseProgress(line) is { } update)
             {
-                var match = DownloadPercentRegex().Match(line);
-                if (match.Success && double.TryParse(
-                        match.Groups[1].Value,
-                        System.Globalization.NumberStyles.Float,
-                        System.Globalization.CultureInfo.InvariantCulture,
-                        out double percent))
-                {
-                    progress?.Report(new DownloadProgress(percent, "Downloading..."));
-                }
-            }
-            else if (line.StartsWith("[ExtractAudio]", StringComparison.Ordinal))
-            {
-                progress?.Report(new DownloadProgress(null, "Converting to MP3..."));
+                progress?.Report(update);
             }
             else if (line.EndsWith(".mp3", StringComparison.OrdinalIgnoreCase) && Path.IsPathRooted(line))
             {
@@ -179,20 +173,68 @@ public sealed partial class YouTubeDownloader
                 fileName, arguments, environment, onOutputLine, onErrorLine, cancellationToken);
         }
 
-        var result = await Cli.Wrap(fileName)
-            .WithEnvironmentVariables(env =>
+        return await RunProcessAsync(
+            fileName, arguments, environment, onOutputLine, onErrorLine, cancellationToken);
+    }
+
+    /// <summary>
+    /// Runs <paramref name="fileName"/> to completion with nothing to read on standard
+    /// input, passing every line it writes to <paramref name="onOutputLine"/> or
+    /// <paramref name="onErrorLine"/>, and returns its exit code. Cancelling ends the
+    /// program and everything it started, then throws <see cref="OperationCanceledException"/>.
+    /// </summary>
+    internal static async Task<int> RunProcessAsync(
+        string fileName,
+        IReadOnlyList<string> arguments,
+        IReadOnlyDictionary<string, string> environment,
+        Action<string> onOutputLine,
+        Action<string> onErrorLine,
+        CancellationToken cancellationToken)
+    {
+        var startInfo = new ProcessStartInfo(fileName, arguments)
+        {
+            CreateNoWindow = true,
+            KillOnParentExit = true,
+            RedirectStandardInput = true,
+            RedirectStandardOutput = true,
+            RedirectStandardError = true,
+            StandardOutputEncoding = Encoding.UTF8,
+            StandardErrorEncoding = Encoding.UTF8
+        };
+        foreach ((string name, string value) in environment)
+        {
+            startInfo.Environment[name] = value;
+        }
+
+        using Process process = Process.Start(startInfo)!;
+        try
+        {
+            // A tool that asks a question gets end-of-file, not a wait for an answer nobody can type.
+            process.StandardInput.Close();
+
+            await foreach (ProcessOutputLine line in process.ReadAllLinesAsync(cancellationToken).ConfigureAwait(false))
             {
-                foreach ((string name, string value) in environment)
+                if (line.StandardError)
                 {
-                    env.Set(name, value);
+                    onErrorLine(line.Content);
                 }
-            })
-            .WithArguments(arguments)
-            .WithValidation(CommandResultValidation.None)
-            .WithStandardOutputPipe(PipeTarget.ToDelegate(onOutputLine, Encoding.UTF8))
-            .WithStandardErrorPipe(PipeTarget.ToDelegate(onErrorLine, Encoding.UTF8))
-            .ExecuteAsync(cancellationToken);
-        return result.ExitCode;
+                else
+                {
+                    onOutputLine(line.Content);
+                }
+            }
+
+            await process.WaitForExitAsync(cancellationToken).ConfigureAwait(false);
+            return process.ExitCode;
+        }
+        finally
+        {
+            // Cancelling stops the reading but leaves the tool running.
+            if (!process.HasExited)
+            {
+                process.Kill(entireProcessTree: true);
+            }
+        }
     }
 
     private static string ExtractErrorMessage(string stderr)
@@ -206,6 +248,27 @@ public sealed partial class YouTubeDownloader
             ?? "yt-dlp failed without an error message.";
     }
 
-    [GeneratedRegex(@"(\d+(?:\.\d+)?)%")]
+    internal static DownloadProgress? ParseProgress(string line)
+    {
+        if (line.StartsWith("[ExtractAudio]", StringComparison.Ordinal))
+        {
+            return new DownloadProgress(null, "Converting to MP3...");
+        }
+
+        var match = DownloadPercentRegex().Match(line);
+        if (match.Success && double.TryParse(
+                match.Groups[1].ValueSpan,
+                System.Globalization.NumberStyles.Float,
+                System.Globalization.CultureInfo.InvariantCulture,
+                out double percent))
+        {
+            return new DownloadProgress(percent, "Downloading...");
+        }
+
+        return null;
+    }
+
+    // A [download] Destination line can contain a percentage in the title.
+    [GeneratedRegex(@"^\[download\]\s+(\d+(?:\.\d+)?)%")]
     private static partial Regex DownloadPercentRegex();
 }

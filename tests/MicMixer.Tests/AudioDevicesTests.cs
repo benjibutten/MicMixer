@@ -75,4 +75,34 @@ public sealed class AudioDevicesTests
         AudioDevices.SelectInput(inputs, null, AudioDevices.LooksLikeNormalMic)!.Id.Should().Be("mic");
         AudioDevices.SelectInput(inputs, null, AudioDevices.LooksLikeVoiceModDevice, excludedId: "mic")!.Id.Should().Be("headset");
     }
+
+    [Fact]
+    public void WithDefaultEntry_ShouldPutTheEntryFirst_NamedAfterTheWindowsDefaultDevice()
+    {
+        var mic = new AudioDeviceOption("mic", "Microphone (Realtek(R) Audio)");
+
+        List<AudioDeviceOption> choices = AudioDevices.WithDefaultEntry([mic], mic);
+
+        choices.Should().HaveCount(2);
+        choices[0].Should().Be(new AudioDeviceOption(AudioDevices.DefaultDeviceId, "Windows default: Microphone (Realtek(R) Audio)"));
+        choices[1].Should().Be(mic);
+        AudioDevices.WithDefaultEntry([], null)[0].FriendlyName.Should().Be("Windows default (no device)");
+    }
+
+    [Fact]
+    public void Select_ShouldReturnTheDefaultEntry_OnlyWhenItIsTheSavedChoice()
+    {
+        var mic = new AudioDeviceOption("mic", "Microphone (Realtek(R) Audio)");
+        var speakers = new AudioDeviceOption("speakers", "Speakers (Realtek(R) Audio)");
+        List<AudioDeviceOption> micChoices = AudioDevices.WithDefaultEntry([mic], mic);
+        List<AudioDeviceOption> monitorChoices = AudioDevices.WithDefaultEntry([speakers], speakers);
+
+        AudioDevices.SelectInput(micChoices, AudioDevices.DefaultDeviceId, AudioDevices.LooksLikeNormalMic)!.Id.Should().Be(AudioDevices.DefaultDeviceId);
+        AudioDevices.SelectInput(micChoices, null, AudioDevices.LooksLikeNormalMic)!.Id.Should().Be("mic");
+        AudioDevices.SelectInput(micChoices, "unplugged", AudioDevices.LooksLikeNormalMic)!.Id.Should().Be("mic");
+
+        AudioDevices.SelectMonitor(monitorChoices, AudioDevices.DefaultDeviceId)!.Id.Should().Be(AudioDevices.DefaultDeviceId);
+        AudioDevices.SelectMonitor(monitorChoices, null)!.Id.Should().Be("speakers");
+        AudioDevices.SelectMonitor(AudioDevices.WithDefaultEntry([], null), "unplugged").Should().BeNull();
+    }
 }

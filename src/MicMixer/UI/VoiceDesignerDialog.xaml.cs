@@ -46,8 +46,8 @@ internal partial class VoiceDesignerDialog : Window
     private sealed record EngineOption(PitchEngine Engine, string Name);
     private static readonly EngineOption[] EngineOptions =
     [
-        new(PitchEngine.Signalsmith, "Signalsmith (default)"),
-        new(PitchEngine.TimeDomain, "Time-domain")
+        new(PitchEngine.TimeDomain, "Time-domain (default)"),
+        new(PitchEngine.Signalsmith, "Signalsmith")
     ];
 
     public VoiceDesignerDialog(VoiceProfile? selected, string? inputId, string? inputName, string? outputId, string? cableId)
@@ -59,7 +59,11 @@ internal partial class VoiceDesignerDialog : Window
             _inputId = inputId;
             InputLabel.Text = inputName == null ? "Select a normal mic in Settings › Devices to record." : $"Microphone: {inputName}";
             RecordButton.IsEnabled = inputId != null;
-            _neutral = new VoiceProfile { FormatVersion = 1, Id = Guid.NewGuid().ToString(), DisplayName = NeutralName, Parameters = VoiceDspParameters.Initial };
+            _neutral = new VoiceProfile
+            {
+                FormatVersion = 2, Id = Guid.NewGuid().ToString(), DisplayName = NeutralName,
+                Parameters = VoiceDspParameters.Initial with { PitchEngine = PitchEngine.TimeDomain }
+            };
             StartingPoint.ItemsSource = new[] { _neutral }.Concat(_store.List().Profiles).ToList();
             Add(MainParameters, nameof(VoiceDspParameters.PitchSemitones), "Pitch", "st", "Lower or higher pitch", -24, 24, .5);
             Add(MainParameters, nameof(VoiceDspParameters.FormantSemitones), "Resonance adjustment", "st", "Pitch also shifts resonance. This adds a darker (−) or brighter (+) adjustment on top.", -24, 24, .5);
@@ -81,7 +85,7 @@ internal partial class VoiceDesignerDialog : Window
             Add(AdvancedParameters, nameof(VoiceDspParameters.TimeDomainWindowMilliseconds), "Waveform window", "ms", "Time-domain waveform segment length; not total latency", 10, 50, 1);
             Add(AdvancedParameters, nameof(VoiceDspParameters.TimeDomainSearchMilliseconds), "Waveform search", "ms", "Time-domain alignment search radius", 0, 20, 1);
             Add(AdvancedParameters, nameof(VoiceDspParameters.BlockMilliseconds), "Analysis window", "ms", "Larger windows can sound smoother but add live delay", 10, 250, 1);
-            Add(AdvancedParameters, nameof(VoiceDspParameters.IntervalMilliseconds), "Processing interval", "ms", "At most half the analysis window", 1, 125, 1);
+            Add(AdvancedParameters, nameof(VoiceDspParameters.IntervalMilliseconds), "Processing interval", "ms", "At most half the analysis window. Low voices need about 20 ms to stay clean", 1, 125, 1);
             EngineSelector.ItemsSource = EngineOptions;
             using (var enumerator = new MMDeviceEnumerator())
             {
@@ -340,8 +344,8 @@ internal partial class VoiceDesignerDialog : Window
     private void UpdateEngineHint()
     {
         EngineHint.Text = _engine == PitchEngine.TimeDomain
-            ? "Time-domain: lower latency. Pitch also moves resonance; independent resonance adjustment is unavailable."
-            : "Signalsmith: the default engine, better suited to larger pitch shifts.";
+            ? "Time-domain: the least delay, and clean on low and high voices. Pitch also moves resonance; independent resonance adjustment is unavailable."
+            : "Signalsmith: adjusts resonance separately from pitch, with more delay.";
     }
 
     private void UpdateButtons()

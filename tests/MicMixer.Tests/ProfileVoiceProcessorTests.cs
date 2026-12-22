@@ -25,8 +25,43 @@ public sealed class ProfileVoiceProcessorTests
         using var processor = new ProfileVoiceProcessor(SampleRate, channels: 1);
 
         processor.LatencySamples.Should().BePositive();
-        (processor.LatencySamples * 1_000d / SampleRate).Should().BeLessThanOrEqualTo(50d);
+        (processor.LatencySamples * 1_000d / SampleRate).Should().BeLessThanOrEqualTo(60d);
         processor.LatencySamples.Should().Be(processor.InputLatencySamples + processor.OutputLatencySamples);
+    }
+
+    [Fact]
+    public void InitialPreset_ShouldKeepALowVoicePeriodicWhenPitchedUp()
+    {
+        using var processor = new ProfileVoiceProcessor(
+            SampleRate,
+            channels: 1,
+            VoiceDspParameters.Initial with { PitchSemitones = 5f });
+        var input = new float[2 * SampleRate + processor.LatencySamples];
+        var output = new float[input.Length];
+        double phase = 0d;
+        for (int i = 0; i < 2 * SampleRate; i++)
+        {
+            // A 95 Hz voice with vibrato: its harmonics sit closer together than a
+            // short processing interval can tell apart.
+            phase += 95d * (1d + 0.02d * Math.Sin(2d * Math.PI * 5d * i / SampleRate)) / SampleRate;
+            double sample = 0d;
+            for (int harmonic = 1; harmonic <= 40; harmonic++)
+            {
+                sample += Math.Sin(2d * Math.PI * harmonic * phase) / harmonic;
+            }
+
+            input[i] = (float)(0.1d * sample);
+        }
+
+        ProcessInTenMillisecondBlocks(processor, input, output);
+
+        var periodicities = new List<double>();
+        for (int start = processor.LatencySamples + SampleRate / 2; start < processor.LatencySamples + 3 * SampleRate / 2; start += SampleRate / 10)
+        {
+            periodicities.Add(StrongestAutocorrelation(output.AsSpan(start, SampleRate / 10)));
+        }
+
+        periodicities.Order().ElementAt(periodicities.Count / 2).Should().BeGreaterThan(0.95d);
     }
 
     [Fact]
@@ -179,6 +214,31 @@ public sealed class ProfileVoiceProcessorTests
         Action action = () => processor.Process(new float[3], new float[3]);
 
         action.Should().Throw<ArgumentException>();
+    }
+
+    /// <summary>
+    /// Returns the highest normalized autocorrelation of the first half of
+    /// <paramref name="frame"/> against itself for pitch periods of 2–12 ms:
+    /// close to 1 for a clean voiced sound, lower as it turns rough.
+    /// </summary>
+    private static double StrongestAutocorrelation(ReadOnlySpan<float> frame)
+    {
+        int length = frame.Length / 2;
+        double strongest = 0d;
+        for (int lag = SampleRate / 500; lag <= SampleRate * 12 / 1_000; lag++)
+        {
+            double product = 0d, energy = 0d, laggedEnergy = 0d;
+            for (int i = 0; i < length; i++)
+            {
+                product += frame[i] * (double)frame[i + lag];
+                energy += frame[i] * (double)frame[i];
+                laggedEnergy += frame[i + lag] * (double)frame[i + lag];
+            }
+
+            strongest = Math.Max(strongest, product / Math.Sqrt(energy * laggedEnergy + 1e-20d));
+        }
+
+        return strongest;
     }
 
     private static void ProcessInTenMillisecondBlocks(

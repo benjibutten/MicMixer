@@ -11,7 +11,7 @@ public sealed class VoiceProfileTests : IDisposable
 {
     private readonly string _directory = Path.Combine(Path.GetTempPath(), "MicMixer-profile-tests", Guid.NewGuid().ToString());
     private VoiceProfile Example() => new() { FormatVersion = 1, Id = Guid.NewGuid().ToString(), DisplayName = "Synthetic voice",
-        Parameters = new() { PitchSemitones = 3, LowMidGainDb = -2, CompressorRatio = 4 }, AlternateBlockMilliseconds = 60 };
+        Parameters = new() { PitchSemitones = 3, LowMidGainDb = -2, CompressorRatio = 4 }, AlternateBlockMilliseconds = 80 };
 
     [Fact]
     public void BuiltInProfiles_AreAvailableWithoutFiles_AndCopiesKeepTheOriginal()
@@ -111,9 +111,9 @@ public sealed class VoiceProfileTests : IDisposable
     {
         var profile = Example();
         profile.Resolve(false).Should().Be(profile.Parameters);
-        profile.Resolve(true).Should().Be(profile.Parameters with { BlockMilliseconds = 60 });
+        profile.Resolve(true).Should().Be(profile.Parameters with { BlockMilliseconds = 80 });
         (profile with { AlternateBlockMilliseconds = null }).Resolve(true).Should().Be(profile.Parameters);
-        profile.Parameters.BlockMilliseconds.Should().Be(40);
+        profile.Parameters.BlockMilliseconds.Should().Be(60);
     }
 
     [Theory]

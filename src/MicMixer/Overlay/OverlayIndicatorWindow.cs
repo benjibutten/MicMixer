@@ -105,21 +105,21 @@ public sealed class OverlayIndicatorWindow : Window
     // peaks: limited music runs its peaks near full scale at any volume, so a
     // peak meter would just mirror the volume slider while the music sounds far
     // louder than speech at the same peak. Sample peak is only used for the
-    // clip-red flash. The dB window maps -42 dBFS (bottom) to -6 dBFS (top).
-    private const float MeterFloorDb = -42f;
+    // clip-red flash. The floor sits low enough that anything a listener can
+    // still hear moves the arc.
+    private const float MeterFloorDb = -60f;
     private const float MeterCeilingDb = -6f;
     private const float ClipThreshold = 0.97f;
     private static readonly TimeSpan ClipHold = TimeSpan.FromSeconds(1.2);
 
-    // Color ramp positions on that normalized loudness scale: amber (too low)
-    // fades into green (good), then amber again (hot) and red (way too loud).
-    // The bands overlap so the color glides through the boundaries instead of
-    // snapping at a threshold. In dBFS: -36 / -30 / -18 / -13 / -9.
-    private const float LowBandEnd = 0.17f;
-    private const float GoodBandStart = 0.33f;
-    private const float GoodBandEnd = 0.67f;
-    private const float HotBandStart = 0.81f;
-    private const float RedBandStart = 0.92f;
+    // Color ramp: amber (too low) fades into green (good), then amber again
+    // (hot) and red (way too loud). The bands overlap so the color glides
+    // through the boundaries instead of snapping at a threshold.
+    private static readonly float LowBandEnd = NormalizeDb(-36f);
+    private static readonly float GoodBandStart = NormalizeDb(-30f);
+    private static readonly float GoodBandEnd = NormalizeDb(-18f);
+    private static readonly float HotBandStart = NormalizeDb(-13f);
+    private static readonly float RedBandStart = NormalizeDb(-9f);
 
     private static readonly System.Windows.Media.Color MeterGoodColor = System.Windows.Media.Color.FromRgb(0x22, 0xC5, 0x5E);
     private static readonly System.Windows.Media.Color MeterWarnColor = System.Windows.Media.Color.FromRgb(0xF5, 0x9E, 0x0B);
@@ -603,7 +603,7 @@ public sealed class OverlayIndicatorWindow : Window
 
             float loudness = NormalizeLoudness(rms, sensitivityDb);
             _fillPeak = Math.Max(loudness, _fillPeak * 0.78f);
-            _zonePeak = Math.Max(loudness, _zonePeak * 0.96f);
+            _zonePeak = Math.Max(loudness, _zonePeak * 0.98f);
             _notchPeak = Math.Max(loudness, _notchPeak - NotchDecayPerTick);
 
             double sweep = _fillPeak * GaugeSweepDegrees;
@@ -709,9 +709,11 @@ public sealed class OverlayIndicatorWindow : Window
             return 0f;
         }
 
-        float db = 20f * (float)Math.Log10(rms) + sensitivityDb;
-        return Math.Clamp((db - MeterFloorDb) / (MeterCeilingDb - MeterFloorDb), 0f, 1f);
+        return Math.Clamp(NormalizeDb(20f * (float)Math.Log10(rms) + sensitivityDb), 0f, 1f);
     }
+
+    /// <summary>Position of a dBFS value on the meter's window: 0 at the floor, 1 at the ceiling, unclamped outside it.</summary>
+    private static float NormalizeDb(float db) => (db - MeterFloorDb) / (MeterCeilingDb - MeterFloorDb);
 
     /// <summary>Color ramp over the normalized loudness: amber → green → amber → red with soft crossfades.</summary>
     private static System.Windows.Media.Color ColorForLevel(float level)

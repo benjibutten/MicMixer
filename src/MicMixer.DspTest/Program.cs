@@ -179,8 +179,8 @@ internal static class DspTestApplication
               --formant-base <hz>       Voice fundamental estimate; 0 = auto (default: 0)
               --tonality-hz <hz>        Preserve tonal components up to this frequency (default: 8000)
               --preset <json>           Load a versioned voice profile or DSP parameters JSON
-              --block-ms <ms>           Signalsmith analysis block (default: 40)
-              --interval-ms <ms>        Signalsmith processing interval (default: 10)
+              --block-ms <ms>           Signalsmith analysis block (default: 60)
+              --interval-ms <ms>        Signalsmith processing interval (default: 20)
               --chunk-ms <ms>           Simulated audio callback size (default: 10)
               -h, --help                Show this help
 
