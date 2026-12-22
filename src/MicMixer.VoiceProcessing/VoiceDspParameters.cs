@@ -17,11 +17,12 @@ public sealed record VoiceDspParameters
     public float FormantBaseHz { get; init; } = 0f;
     public float TonalityLimitHz { get; init; } = 8_000f;
 
-    // A smaller analysis window than Signalsmith's default preset keeps the
-    // first real-time candidate inside the requested latency envelope. The CLI
-    // prints the latency reported by the algorithm for every run.
-    public float BlockMilliseconds { get; init; } = 40f;
-    public float IntervalMilliseconds { get; init; } = 10f;
+    // Signalsmith smooths its spectrum over 1/interval Hz before picking peaks,
+    // so harmonics closer than that blur together: 20 ms keeps voices down to
+    // about 85 Hz clean. The block is the algorithmic latency and needs about
+    // three intervals to overlap cleanly.
+    public float BlockMilliseconds { get; init; } = 60f;
+    public float IntervalMilliseconds { get; init; } = 20f;
 
     public float HighPassHz { get; init; } = 75f;
     public float LowMidHz { get; init; } = 220f;
