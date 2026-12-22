@@ -10,6 +10,34 @@ public sealed class YouTubeDownloaderTests
 {
     private static readonly Dictionary<string, string> NoEnvironment = [];
 
+    [Theory]
+    [InlineData("https://www.youtube.com/watch?v=Rj8k5oync78", "web_embedded")]
+    [InlineData("https://example.com/song.m4a", null)]
+    public void BuildArguments_ShouldKeepProgressAndConversionVisible_WhenPrintingTheFinalPath(
+        string url, string? playerClient)
+    {
+        var downloader = new YouTubeDownloader(new ToolBootstrapper());
+
+        var arguments = downloader.BuildArguments(url, @"C:\Music", playerClient);
+
+        arguments.Should().ContainInOrder("--print", "after_move:filepath", "--no-quiet");
+        arguments.Should().Contain("--newline");
+        arguments.Should().Contain("--no-simulate");
+    }
+
+    [Fact]
+    public void ParseProgress_ShouldIgnorePercentagesInTheDestinationAndTitle()
+    {
+        YouTubeDownloader.ParseProgress(@"[download] Destination: C:\Music\100% mix.m4a").Should().BeNull();
+        YouTubeDownloader.ParseProgress(@"C:\Music\100% mix.mp3").Should().BeNull();
+        YouTubeDownloader.ParseProgress("[download]    6.9% of  101.05KiB at  227.31KiB/s ETA 00:00")
+            .Should().Be(new DownloadProgress(6.9, "Downloading..."));
+        YouTubeDownloader.ParseProgress("[download] 100% of  101.05KiB in 00:00:00")
+            .Should().Be(new DownloadProgress(100, "Downloading..."));
+        YouTubeDownloader.ParseProgress(@"[ExtractAudio] Destination: C:\Music\100% mix.mp3")
+            .Should().Be(new DownloadProgress(null, "Converting to MP3..."));
+    }
+
     [Fact]
     public async Task RunProcessAsync_ShouldPassLinesAndExitCode_WhenTheToolFinishes()
     {

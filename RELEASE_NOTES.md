@@ -17,4 +17,5 @@
   moves the ring instead of leaving it empty. The colors mean the same levels
   as before.
 - **Downloads keep up with the sites.** MicMixer now uses yt-dlp 2026.12.12. It is
-  fetched the next time you download something.
+  fetched the next time you download something. The download panel shows
+  progress again and tells you when MP3 conversion starts.
