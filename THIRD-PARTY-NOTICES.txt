@@ -8,12 +8,12 @@ license terms.
 Components included with MicMixer
 ---------------------------------
 
-NAudio 3.3.0 (including its NAudio subpackages)
+NAudio 3.4.0 (including its NAudio subpackages)
 Copyright (c) Mark Heath and contributors
 License: MIT
 Source: https://github.com/naudio/NAudio
 
-Serilog 4.4.0, Serilog.Sinks.Async 2.1.0 and Serilog.Sinks.File 7.0.0
+Serilog 4.4.2, Serilog.Sinks.Async 2.2.0 and Serilog.Sinks.File 8.0.0
 Copyright (c) Serilog Contributors
 License: Apache License 2.0
 Sources: https://github.com/serilog/serilog

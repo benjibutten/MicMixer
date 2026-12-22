@@ -16,3 +16,5 @@
   overlay now reach down to −60 dBFS instead of −42, so music at a low volume
   moves the ring instead of leaving it empty. The colors mean the same levels
   as before.
+- **Downloads keep up with the sites.** MicMixer now uses yt-dlp 2026.12.12. It is
+  fetched the next time you download something.
