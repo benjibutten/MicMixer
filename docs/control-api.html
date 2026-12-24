@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<!-- Written by scripts/Build-Guides.ps1 from the Markdown file with the same name. Edit that file. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MicMixer local control API | MicMixer</title>
+<meta name="description" content="Control the MicMixer music player from another Windows app over a local named pipe.">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://benjibutten.github.io/MicMixer/control-api.html">
+<meta property="og:title" content="MicMixer local control API">
+<meta property="og:description" content="Control the MicMixer music player from another Windows app over a local named pipe.">
+<meta property="og:image" content="https://benjibutten.github.io/MicMixer/assets/micmixer-main.png">
+<link rel="canonical" href="https://benjibutten.github.io/MicMixer/control-api.html">
+<link rel="icon" href="assets/icon.png">
+<link rel="stylesheet" href="assets/guide.css">
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap top-inner">
+    <img src="assets/icon.png" alt="" width="64" height="64">
+    <a class="name" href="index.html">MicMixer</a>
+    <nav class="top-links">
+      <a href="index.html#use">What it's for</a>
+      <a href="index.html#setup">Setup</a>
+      <a href="index.html#guides">Guides</a>
+      <a href="https://github.com/benjibutten/MicMixer">GitHub</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <p class="crumb"><a href="index.html#guides">← MicMixer</a> / <span>MicMixer local control API</span></p>
+  <article class="doc">
+<h1 id="micmixer-local-control-api">MicMixer local control API</h1>
+<p>MicMixer exposes its built-in music player to local companion applications over the
+Windows named pipe <code>MicMixer.Control.v1</code>. The server is part of <code>MicMixer.exe</code>; it is
+not a Windows service and does not listen on a network port. <code>CurrentUserOnly</code> pipe
+security restricts access to processes running as the same Windows user.</p>
+<p>Protocol version 1 uses one compact JSON object per UTF-8 line. Requests have this
+shape:</p>
+<pre><code class="language-json">{&quot;id&quot;:&quot;unique-request-id&quot;,&quot;command&quot;:&quot;getState&quot;,&quot;protocolVersion&quot;:1}
+</code></pre>
+<p>Responses use the same request id. State changes are also pushed as <code>stateChanged</code>
+events while a client is connected. Clients should begin with <code>hello</code> and reject an
+unsupported protocol version.</p>
+<h2 id="commands">Commands</h2>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th>Command</th>
+<th>Payload</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>hello</code>, <code>getState</code>, <code>getFolders</code>, <code>refreshLibrary</code></td>
+<td>none</td>
+</tr>
+<tr>
+<td><code>getTracks</code></td>
+<td><code>search?</code>, <code>folderId?</code>, <code>offset?</code>, <code>limit?</code> (maximum 500)</td>
+</tr>
+<tr>
+<td><code>addMusicFolder</code></td>
+<td>absolute <code>path</code> to an existing folder</td>
+</tr>
+<tr>
+<td><code>removeMusicFolder</code>, <code>setDownloadFolder</code></td>
+<td><code>folderId</code></td>
+</tr>
+<tr>
+<td><code>resetMusicFolders</code></td>
+<td>none; restores the default MicMixer music folder</td>
+</tr>
+<tr>
+<td><code>switchToLibraryMode</code></td>
+<td>none</td>
+</tr>
+<tr>
+<td><code>playTrack</code>, <code>enqueueTrack</code></td>
+<td><code>trackId</code></td>
+</tr>
+<tr>
+<td><code>togglePlayPause</code>, <code>stop</code>, <code>previous</code>, <code>next</code></td>
+<td>none</td>
+</tr>
+<tr>
+<td><code>seek</code></td>
+<td><code>positionSeconds</code></td>
+</tr>
+<tr>
+<td><code>setMusicVolume</code>, <code>setMonitorVolume</code></td>
+<td><code>volume</code> from 0 to 1, the slider position MicMixer shows as a percentage (the gain is its cube)</td>
+</tr>
+<tr>
+<td><code>setVolumesLinked</code></td>
+<td><code>linked</code> boolean; mirrors MicMixer's volume-sync toggle</td>
+</tr>
+<tr>
+<td><code>setMusicIgnoresPushToTalk</code></td>
+<td><code>enabled</code> boolean; music keeps flowing to the cable while push-to-talk holds the mic silent</td>
+</tr>
+<tr>
+<td><code>setMusicMonitorOnly</code></td>
+<td><code>enabled</code> boolean; preview mode — music is never sent to the cable, only local monitoring (and the secondary output) carry it</td>
+</tr>
+<tr>
+<td><code>removeQueueItem</code></td>
+<td>zero-based <code>index</code></td>
+</tr>
+<tr>
+<td><code>moveQueueItem</code></td>
+<td>zero-based <code>fromIndex</code>, <code>toIndex</code></td>
+</tr>
+<tr>
+<td><code>clearQueue</code></td>
+<td>none</td>
+</tr>
+<tr>
+<td><code>startDelayedPlay</code></td>
+<td>optional <code>trackId</code>; arms the countdown for that track instead of the resume/selected default</td>
+</tr>
+<tr>
+<td><code>cancelDelayedPlay</code></td>
+<td>none</td>
+</tr>
+<tr>
+<td><code>setDelayedStartSeconds</code></td>
+<td><code>seconds</code> (clamped to MicMixer's supported range)</td>
+</tr>
+<tr>
+<td><code>setSingleTrackMode</code></td>
+<td><code>mode</code>: <code>Off</code>, <code>Once</code>, or <code>Always</code></td>
+</tr>
+<tr>
+<td><code>downloadFromUrl</code></td>
+<td>absolute HTTP(S) <code>url</code> for a single video, optional destination <code>folderId</code></td>
+</tr>
+</tbody>
+</table></div>
+<p><code>downloadFromUrl</code> accepts only links that stand for one video. A YouTube search,
+playlist, or channel link is rejected with <code>invalid_argument</code> instead of pulling in
+every entry behind it, and a video link is stripped of its <code>list</code> and radio
+parameters before the download starts.</p>
+<p>State includes <code>volumesLinked</code>, the volume-sync toggle that makes one volume slider
+follow the other. When it is enabled, a single <code>setMusicVolume</code> or <code>setMonitorVolume</code>
+also moves the other volume, so companions should send only the volume the user
+changed and read both back from state.</p>
+<p>State also includes <code>musicIgnoresPushToTalk</code> and <code>musicMonitorOnly</code>, mirroring the
+music-routing toggles in MicMixer's music card. Unlike the transport commands these
+work in external capture mode as well, since they control routing rather than
+playback. <code>musicMonitorOnly</code> overrides <code>musicIgnoresPushToTalk</code>: while it is on,
+nothing from the music branch reaches the virtual cable.</p>
+<p>The music-routing state fields and commands are advertised through the
+<code>musicRouting</code> capability in the <code>hello</code> response. The protocol version stays 1;
+companions must check the capability list and hide or disable their music-routing
+controls when it is missing, since an older MicMixer rejects the commands as
+unknown.</p>
+<p><code>getState</code> and <code>getFolders</code> expose every music folder configured in MicMixer,
+including its full path, display name, default-folder flag, preferred download target,
+and currently effective download target. <code>getTracks</code> searches the combined catalog
+from all of those folders and each track identifies its source folder.</p>
+<p>Track ids are opaque catalog ids. This only means that playback commands select an
+entry from MicMixer's complete configured catalog instead of accepting an unchecked
+path to an arbitrary MP3 file. Folder-management commands intentionally accept and
+validate folder paths, so a StreamDecky UI can add and remove the same library folders
+as MicMixer's own UI.</p>
+<p>Direct transport is limited to MicMixer's built-in library. External capture mode can
+be detected through state and changed with <code>switchToLibraryMode</code>; its media-key based
+transport is intentionally not presented as direct control.</p>
+<p>The server accepts one companion connection at a time and returns to its accept loop
+after a disconnect. A companion should reconnect with backoff when MicMixer is not
+running or is restarted.</p>
+
+  </article>
+</main>
+
+<footer>
+  <div class="wrap">
+    <p>
+      <a href="index.html">MicMixer</a> ·
+      <a href="https://github.com/benjibutten/MicMixer">Source on GitHub</a> ·
+      <a href="privacy.html">Privacy policy</a>
+    </p>
+  </div>
+</footer>
+
+</body>
+</html>

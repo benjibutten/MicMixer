@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<!-- Written by scripts/Build-Guides.ps1 from the Markdown file with the same name. Edit that file. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MicMixer manual | MicMixer</title>
+<meta name="description" content="Every MicMixer setting: hotkeys, push-to-talk, music sources and routing, monitoring, the overlay, local data and troubleshooting.">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://benjibutten.github.io/MicMixer/manual.html">
+<meta property="og:title" content="MicMixer manual">
+<meta property="og:description" content="Every MicMixer setting: hotkeys, push-to-talk, music sources and routing, monitoring, the overlay, local data and troubleshooting.">
+<meta property="og:image" content="https://benjibutten.github.io/MicMixer/assets/micmixer-main.png">
+<link rel="canonical" href="https://benjibutten.github.io/MicMixer/manual.html">
+<link rel="icon" href="assets/icon.png">
+<link rel="stylesheet" href="assets/guide.css">
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap top-inner">
+    <img src="assets/icon.png" alt="" width="64" height="64">
+    <a class="name" href="index.html">MicMixer</a>
+    <nav class="top-links">
+      <a href="index.html#use">What it's for</a>
+      <a href="index.html#setup">Setup</a>
+      <a href="index.html#guides">Guides</a>
+      <a href="https://github.com/benjibutten/MicMixer">GitHub</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <p class="crumb"><a href="index.html#guides">← MicMixer</a> / <span>MicMixer manual</span></p>
+  <article class="doc">
+<h1 id="micmixer-manual">MicMixer manual</h1>
+<p>The reference for everything in MicMixer. For a first setup, the
+<a href="https://github.com/benjibutten/MicMixer/blob/main/README.md#set-up">README</a> is shorter, and the guides walk through the two
+most common uses:</p>
+<ul>
+<li><a href="guides/fivem-music-through-mic.html">Play music in FiveM without holding push-to-talk</a></li>
+<li><a href="guides/discord-single-input.html">Mic and music as one Discord input</a></li>
+</ul>
+<h2 id="requirements">Requirements</h2>
+<ul>
+<li>Windows 10 or Windows 11, x64, on a processor with SSE4.2 and POPCNT. Nearly
+every PC since about 2010 has them.</li>
+<li>A microphone.</li>
+<li>A virtual audio cable. <a href="https://vb-audio.com/Cable/">VB-CABLE</a> is recommended.</li>
+<li>Optional: Voicemod or another voice changer that has its own microphone device.</li>
+<li>Internet access for the first music download. MicMixer downloads <code>yt-dlp</code> and
+<code>ffmpeg</code> to its local application-data folder and verifies them with SHA-256.
+YouTube downloads also install the <code>deno</code> JavaScript runtime there.</li>
+</ul>
+<p>Releases are self-contained, so you normally don't need to install .NET.</p>
+<h2 id="installing">Installing</h2>
+<p>The installer, <code>MicMixer-&lt;version&gt;-win-x64-setup.exe</code>, puts MicMixer in Program
+Files and adds it to the Start menu and to Apps in Windows Settings. The same
+release has the app as a zip, <code>MicMixer-&lt;version&gt;-win-x64.zip</code>, to extract and
+run from a folder of your choice. <a href="https://github.com/benjibutten/MicMixer/blob/main/INSTALLATION.txt">INSTALLATION.txt</a> covers
+both, along with how to verify a download.</p>
+<p>When Windows has no VB-CABLE yet, the installer offers to install it and to name
+its two ends <strong>MicMixer Input</strong> and <strong>MicMixer Output</strong>. VB-CABLE is made by
+VB-Audio Software: the origin of VB-CABLE is <a href="https://vb-audio.com/Cable/">www.vb-cable.com</a>,
+and VB-CABLE is a donationware, all participations are welcome. You can untick
+the option to use another cable or install it by hand. Uninstalling MicMixer
+leaves VB-CABLE in place.</p>
+<h2 id="basic-setup">Basic setup</h2>
+<p>On the first start, a setup guide opens inside the app. It explains how a
+virtual cable works, recognizes an installed VB-CABLE, Virtual Audio Cable or
+Voicemeeter (or walks you through installing VB-CABLE), and helps you pick your
+microphone, the cable, your monitoring device and the hotkey. <strong>Finish</strong> saves
+the choices and can start routing right away. Run it again from
+<strong>Settings › General</strong>.</p>
+<p>To set up by hand:</p>
+<ol>
+<li>Install <a href="https://vb-audio.com/Cable/">VB-CABLE</a> and restart Windows if the
+installer asks.</li>
+<li>In MicMixer, open <strong>Settings › Devices</strong>.</li>
+<li>Select your physical microphone under <strong>Normal mic</strong>.</li>
+<li>Under <strong>Voice changer</strong>, choose <strong>Off</strong>, <strong>Voice changer app</strong> (then select its
+microphone, such as <strong>Voicemod Virtual Audio Device</strong>), or <strong>MicMixer voices</strong>.</li>
+<li>Under <strong>Virtual cable</strong>, set <strong>Send the mix to</strong> to <strong>CABLE Input (VB-Audio Virtual Cable)</strong>.</li>
+<li>Click <strong>Save</strong>.</li>
+<li>In your voice chat, game, or streaming app, select <strong>CABLE Output</strong> as the microphone.</li>
+<li>Click <strong>Enable</strong> in the main window.</li>
+</ol>
+<p>A virtual cable is a pipe with two ends: MicMixer plays the mix into CABLE
+<em>Input</em>, and every other app picks CABLE <em>Output</em> as its microphone.</p>
+<p>If the selected output does not look like a virtual cable, MicMixer shows a
+warning. Click <strong>Enable</strong> again to continue with another cable driver or an
+output you chose on purpose.</p>
+<h2 id="main-window-and-settings">Main window and settings</h2>
+<p>The main window holds what you use during a session: a status card, the music
+player, and orange problem cards. Everything you set up once lives in a separate
+<strong>Settings</strong> window with the pages Devices, Hotkey, Noise gate, Overlay,
+Secondary output, Music and General.</p>
+<p><img src="assets/micmixer-settings.png" alt="MicMixer settings, Devices page: where your sound goes, normal mic, modified voice and the virtual cable." /></p>
+<ul>
+<li>The status card shows whether you are heard (gray Stopped, green Live, blue
+Modified voice, red Muted), what the hotkey does right now, and where the mix
+goes.</li>
+<li>Settings changes apply immediately, but are kept for the next start only after
+<strong>Save</strong>, which also closes the window. <strong>Cancel</strong> returns to the saved settings
+and closes it. Closing it with its <strong>×</strong> leaves unsaved changes in use until
+MicMixer restarts.</li>
+<li>While routing is on, the microphones, the virtual cable and the secondary output
+are locked because they are in use. A banner at the top of the settings window
+says so and offers <strong>Stop routing</strong>.</li>
+<li>The saved settings are the reference for the problem cards. When a saved
+device is not connected, the secondary output is misconfigured or fails, or
+settings are changed but not saved, the main window shows one card per problem
+with a button to the settings page that fixes it.</li>
+<li>MicMixer never replaces a saved device with a stand-in without saying so, and
+starting routing never overwrites the saved devices. Devices coming and going are
+noticed while routing is off, so a card clears itself once the device is back.</li>
+<li><strong>Normal mic</strong> and <strong>Monitoring</strong> each start with a <strong>Windows default</strong> entry,
+named after the device Windows uses right now. Choose it to follow Windows
+instead of one fixed device: when the default changes, monitoring moves at once
+and a running route restarts on the new microphone. If the microphone in use is
+unplugged, routing stops instead, so another microphone never goes live by
+itself; click Enable to go on with the new default. If the default microphone
+looks like a virtual cable, routing does not start, and if the default playback
+device is the cable the mix goes to, monitoring stays off. A card says so in
+both cases. The virtual cable and the secondary output are always a fixed device.</li>
+<li>Music card controls (volumes, monitoring on/off, the music routing toggles,
+source mode), the voice changer and its voice, and music folders are saved as
+they change.</li>
+<li><strong>Settings › General › What's new…</strong> shows the release notes of the running version.</li>
+</ul>
+<h2 id="starting-the-tray-and-updates">Starting, the tray and updates</h2>
+<p>MicMixer keeps running in the system tray. Closing the window with <strong>×</strong> hides
+it there, and <strong>Exit</strong> in the tray menu quits. Starting MicMixer a second time
+brings up the copy that is already running. On Windows 11, MicMixer places its
+tray icon on the taskbar instead of in the overflow menu, unless you have
+already chosen where it goes in Windows settings.</p>
+<p>Two options save clicks at startup:</p>
+<ul>
+<li><strong>Start MicMixer with Windows</strong> (<strong>Settings › General</strong>) starts it hidden in
+the tray when you sign in.</li>
+<li><strong>Enable when MicMixer starts</strong>, under the <strong>Enable</strong> button in the main
+window, turns routing on at every start. It is saved as soon as you tick it.
+Your mic is then open from the start unless push-to-talk is on. If a saved
+device is not connected, routing does not start by itself: the problem card
+says what is missing, and <strong>Enable</strong> still works.</li>
+</ul>
+<p>Release builds check GitHub for updates at most once every 12 hours while the
+main window is open. When a newer version is available, MicMixer can download,
+verify, install, and restart itself. <strong>About › Check for updates</strong> checks at
+once. A copy installed with the installer updates by running the new installer,
+which asks for UAC approval unless MicMixer runs as administrator. A copy
+extracted from the zip replaces its own files. A copy installed with winget is
+updated with <code>winget upgrade</code> and leaves the built-in updater alone. After an
+update, MicMixer shows the new version's release notes once. Development builds
+do not check for updates.</p>
+<h2 id="run-as-administrator">Run as administrator</h2>
+<p>While a game or program running as administrator has focus, Windows keeps the
+hotkey from reaching a MicMixer that is not, and drops the keys it holds. When
+MicMixer notices such a program taking focus, it says so in the main window with
+a button that restarts it as administrator. The option is also in the installer
+and in <strong>Settings › General</strong>, and it needs a Windows account with administrator
+rights.</p>
+<ul>
+<li>Installed with the installer and set to start with Windows, MicMixer starts as
+administrator at sign-in through Task Scheduler, without a UAC prompt. From
+any other folder it does not, because Windows would start whatever program
+replaced <code>MicMixer.exe</code> there as administrator.</li>
+<li>Running as administrator, MicMixer still starts yt-dlp, the browser and File
+Explorer without administrator rights.</li>
+<li>On Windows 11 it does not follow folder junctions made without administrator
+rights, so a music folder reached through such a junction stays empty.</li>
+<li>It starts as administrator through <code>MicMixer.Launcher.exe</code>, a small native
+program that first removes the <code>DOTNET_*</code>, <code>COMPlus_*</code>, <code>CORECLR_*</code> and
+<code>COREHOST_*</code> environment variables. Any program can set those to load a DLL,
+such as a profiler, into the .NET runtime.</li>
+</ul>
+<h2 id="hotkey-and-push-to-talk">Hotkey and push-to-talk</h2>
+<p>In <strong>Settings › Hotkey</strong>, click <strong>Change</strong>, then press the keyboard key or mouse
+button that should select the modified mic while routing is active. <strong>Add hotkey</strong>
+adds more keys or buttons that do exactly the same. The hotkey counts as held
+while any of them is held.</p>
+<ul>
+<li>Hotkey held: the modified mic is routed.</li>
+<li>Hotkey released: the normal mic is routed.</li>
+<li>Release delay above <code>0 ms</code>: the modified mic remains active until the delay ends.</li>
+</ul>
+<p>The <strong>Voice changer</strong> decides what the hotkey switches to. Switch it from the row
+under the status card in the main window, or in <strong>Settings › Devices</strong>. It takes
+effect immediately. If routing is on, routing restarts for a moment.</p>
+<ul>
+<li><strong>Off</strong>: the hotkey is disabled unless push-to-talk is enabled.</li>
+<li><strong>Voice changer app</strong>: for apps such as Voicemod that create their own microphone
+device. Select that device in <strong>Settings › Devices</strong>.</li>
+<li><strong>MicMixer voices</strong> (experimental): MicMixer changes your voice itself, from your
+physical microphone, with no other app. Pick a voice next to the switch, or create,
+edit and delete your own voices in <strong>Settings › Devices</strong>. Its <strong>Volume</strong> slider there
+adjusts the processed voice only, from 0 to 200%, while routing is active.</li>
+</ul>
+<p><strong>Volume</strong> under the normal mic adjusts only the normal mic, on the same 0–200%
+scale. 100% sends it exactly as captured. MicMixer never lowers the normal mic
+on its own. Raise this if it sounds quieter than your modified voice, or lower
+the modified voice next to it.</p>
+<h3 id="push-to-talk">Push-to-talk</h3>
+<p>Push-to-talk reverses the idle behavior: while the hotkey is not held, the virtual
+cable receives silence. Neither microphone audio nor music is sent.</p>
+<ul>
+<li>It also works with the voice changer <strong>Off</strong>, in which case the hotkey gates the normal mic.</li>
+<li>With a modified mic selected, holding the hotkey both opens the gate and selects it.</li>
+<li>The release delay applies to push-to-talk as well.</li>
+<li>Local music monitoring is not muted by push-to-talk.</li>
+<li>The tray icon and overlay turn red with a crossed-out mic while the outgoing mix
+is muted.</li>
+<li>With <strong>Music ignores push-to-talk</strong> enabled (music card), push-to-talk gates
+only the microphone: the music keeps flowing into the virtual cable as long as
+it plays. See <a href="#music-routing">Music routing</a>.</li>
+</ul>
+<h3 id="hold-a-key-while-sending">Hold a key while sending</h3>
+<p><strong>Hold a key while sending</strong> (same page) holds a chosen key, F13–F24, down for
+as long as mic or music reaches the virtual cable, and lets go shortly after.
+With push-to-talk, that is for as long as you hold the hotkey. Bind another
+app's push-to-talk to that key and it transmits exactly when MicMixer does, also
+while MicMixer is in the background. While music plays, the press is repeated
+every second, so a game that lost the key while you switched windows picks it up
+again.</p>
+<p>F13–F24 are not on a normal keyboard. Click <strong>Send key once</strong>, switch to the
+other app and start its key binding, and MicMixer sends the key after 5 seconds.</p>
+<h3 id="noise-gate">Noise gate</h3>
+<p>The noise gate mutes the mic whenever its level stays below the threshold, so
+the cable carries true digital silence between phrases instead of room noise
+and hum. Apps that use voice activation on the cable then stop treating you as
+talking the moment you stop speaking, even while the push-to-talk key is still
+held.</p>
+<ul>
+<li>The gate opens within a few milliseconds and stays open for a quarter second
+after the level drops, so short pauses do not chop words.</li>
+<li>The bar under the slider shows the mic level on the same scale. Set the
+threshold so the bar passes the knob while you talk and stays below it while
+you are quiet. The label next to it tells whether the gate is open or closed.</li>
+<li>It applies to the normal and the modified mic alike and works together with
+push-to-talk. Music is not affected.</li>
+</ul>
+<h2 id="music-sources">Music sources</h2>
+<p>MicMixer can play its own MP3 library or capture audio from another application.
+In either mode, the audio is mixed into the same virtual microphone as your
+voice.</p>
+<h3 id="mp3-library">MP3 library</h3>
+<p>Add music by pasting a YouTube link and clicking <strong>Download MP3</strong>, or by putting
+your own <code>.mp3</code> files in a configured music folder.</p>
+<p>Only links to a single video are accepted. A YouTube search, playlist, or
+channel link is refused with an explanation, and a video link that carries a mix
+or radio list downloads just that one video.</p>
+<p>The first download installs local copies of <code>yt-dlp</code> and <code>ffmpeg</code>. YouTube
+downloads also install <code>deno</code>, the JavaScript runtime <code>yt-dlp</code> uses to
+unscramble YouTube's media links. These are fairly large, so the first download
+takes longer. Later downloads reuse them.</p>
+<p>The library has search, playback controls, a queue, and multiple music folders.
+With more than one folder:</p>
+<ul>
+<li>Each track has a colored folder badge. Hover over it to see the full path.</li>
+<li>Folder chips beside the search field filter the visible tracks.</li>
+<li>The download destination can be selected separately.</li>
+<li>Folders are added or removed in <strong>Settings › Music</strong>. At least one folder
+remains configured.</li>
+</ul>
+<p>Music can play while routing or local monitoring provides an audio clock. If neither
+is active, playback pauses instead of appearing to play without advancing.</p>
+<h3 id="external-application-capture">External application capture</h3>
+<p>Select the external-application source mode to capture audio from a running
+application such as Spotify and route it through MicMixer. Refresh the application
+list when a newly started app is not shown. Transport buttons send system media-key
+commands to the active media application.</p>
+<p>Capture depends on the Windows process-loopback APIs and on the selected
+application producing audio.</p>
+<h2 id="local-monitoring">Local monitoring</h2>
+<p>Monitoring plays library music through your own headphones or speakers. It has a
+separate device and volume control and does not change the level sent to other
+people through the virtual microphone. Select a physical playback device, not
+the virtual cable.</p>
+<h2 id="music-routing">Music routing</h2>
+<p>Two toggles in the music card control how the music relates to push-to-talk and
+the virtual cable. Both apply immediately, also while routing runs, and both work
+in external capture mode as well.</p>
+<ul>
+<li><strong>Music ignores push-to-talk</strong>: the music keeps flowing into the virtual
+cable as long as it plays, while push-to-talk still gates the microphone.
+The game hears the music continuously, but your voice only while you hold the
+hotkey. The toggle is only active while push-to-talk is enabled. Without
+push-to-talk, playing music is always sent.</li>
+<li><strong>Monitor only</strong>: preview mode. The music is never sent to the virtual
+cable. You hear it through local monitoring and can check a track or set its
+volume before anyone else hears it. The secondary output still receives the
+music, so streaming or recording software capturing that device hears what you
+hear. An amber hint below the toggle states where the music goes while the
+mode is active. Monitor-only overrides the ignore-push-to-talk toggle. It is
+off each time MicMixer starts.</li>
+</ul>
+<p>The status card and the overlay reflect the outcome: when push-to-talk mutes the
+mic while music still flows, the pill reads <strong>Mic muted</strong> and the status line
+adds &quot;music is still transmitting&quot;, and the overlay's music circle shows the
+current destination.</p>
+<h3 id="lower-the-music-while-you-talk">Lower the music while you talk</h3>
+<p><strong>Lower the music while you talk</strong> (<strong>Settings › Music</strong>) turns the music down to a
+set share of its volume, 25 % by default, while your mic reaches the virtual cable,
+and brings it back up once you are quiet. It glides down in a few hundredths of a
+second, so your first word is already on top, and up over about half a second, so
+the music does not jump between phrases.</p>
+<p>Push-to-talk or the noise gate decides when you talk. With push-to-talk alone the
+music stays lowered for as long as you hold the hotkey, and with the noise gate on
+it comes back up in the pauses between phrases. Push-to-talk alone counts only
+when <strong>Music ignores push-to-talk</strong> is on, since otherwise the music reaches the
+cable only while you hold the hotkey anyway. Without either, MicMixer cannot
+tell when you talk and leaves the music as it is. The virtual cable and the
+secondary output are both lowered. Local monitoring is not.</p>
+<h2 id="secondary-output">Secondary output</h2>
+<p>The secondary output routes the finished mix, microphone and music, to one extra
+playback device while routing is active. It has its own gates, independent of
+the cable's. With <strong>Ignore push-to-talk</strong> enabled (the default), the secondary
+device keeps receiving mic and music even while the virtual cable receives
+silence. Disable that option to make the secondary microphone follow the same
+push-to-talk gate as the cable. The music then still flows whenever you can hear
+it (while it is sent to the cable or previewed in monitor-only mode), so a
+stream capturing the secondary device always hears the music you hear.</p>
+<p>With streaming or recording software:</p>
+<ol>
+<li>Enable <strong>Secondary output</strong> and select a playback device that you are not
+otherwise using, for example an unused HDMI output or a virtual device.</li>
+<li>In your streaming software (for example OBS Studio or Streamlabs Desktop),
+add an audio output capture source and select the same device.</li>
+<li>Start routing in MicMixer. The software now records or streams the full mix,
+including everything you say while push-to-talk is released.</li>
+</ol>
+<p>Keep in mind:</p>
+<ul>
+<li>The secondary device plays your own microphone. If you pick your normal
+speakers, everyone in the room hears your mic and you risk feedback. Prefer a
+device you cannot hear, or headphones.</li>
+<li>The capture source includes everything on that device. Any other application
+playing audio to the same device ends up in the recording.</li>
+<li>The secondary output can never use the same device as the virtual cable
+(<strong>Send the mix to</strong>). MicMixer blocks that combination because the mix would
+play twice on the cable.</li>
+<li>If the saved secondary device is missing at startup, MicMixer leaves the
+selection empty and refuses to start the secondary output until you pick a
+device again. It never substitutes another output on its own.</li>
+</ul>
+<p>The secondary volume only affects the secondary device. A failure on the
+secondary device, such as unplugging it, closes only the secondary branch.
+Routing to the virtual cable continues.</p>
+<h2 id="overlay-indicator">Overlay indicator</h2>
+<p>The optional click-through overlay stays visible above borderless and windowed
+games without stealing focus or intercepting the mouse. The mic circle shows the
+same status colors and glyphs as the tray icon:</p>
+<ul>
+<li>Green with a mic: the normal microphone is heard.</li>
+<li>Blue with a modified-mic glyph: the modified microphone is heard.</li>
+<li>Red with a crossed-out mic: push-to-talk is muted.</li>
+<li>Gray (tray icon only): routing is stopped.</li>
+</ul>
+<p>While music is active, a separate music circle appears to the left of the mic
+circle and tells where the music goes:</p>
+<ul>
+<li>Purple with a note and dancing equalizer bars: the music is sent into the mic
+channel.</li>
+<li>Amber with headphones: monitor-only preview. Only you (and the secondary
+output) hear it.</li>
+<li>Gray with a crossed-out note and frozen bars: the music plays but push-to-talk
+currently blocks it from the cable.</li>
+</ul>
+<p>The optional level rings wrap each circle. The mic ring shows the complete
+outgoing mix after the gates, which is exactly what the cable receives. The
+music ring shows the music branch alone after the music volume, also during a
+monitor-only preview, so the level can be set before anyone else hears it.
+Exclusive fullscreen applications may keep desktop overlays from showing.</p>
+<h2 id="stream-overlay">Stream overlay</h2>
+<p>When streaming software captures a game as an individual process, desktop
+overlays may not be part of the captured image, so viewers never see the overlay
+indicator. Enable <strong>Serve the stream overlay</strong> in <strong>Settings › Overlay</strong> and
+MicMixer serves the same overlay as a local web page (<code>http://127.0.0.1:4573/</code>
+by default) that can be added as a browser source and layered on top of the
+game. The page mirrors the desktop overlay, including the hidden state while
+routing is stopped, and reconnects when MicMixer restarts. See
+<a href="stream-overlay.html">the stream overlay guide</a> for setup steps, URL parameters,
+and the wire protocol.</p>
+<h2 id="local-data">Local data</h2>
+<p>MicMixer stores settings, its default music folder, downloaded tools, and logs in:</p>
+<pre><code class="language-text">%LocalAppData%\MicMixer
+</code></pre>
+<ul>
+<li><code>settings.json</code>: devices, hotkey, volumes, folders, window state, and other settings.</li>
+<li><code>Music\</code>: the default MP3 library folder.</li>
+<li><code>tools\</code>: downloaded <code>yt-dlp</code>, <code>ffmpeg</code>, and <code>deno</code> binaries.</li>
+<li><code>logs\micmixer-YYYYMMDD.log</code>: runtime logs.</li>
+<li><code>startup-timeline.log</code>: a basic startup timeline.</li>
+</ul>
+<p>Runtime logs roll at 5 MB, rotate daily, and are kept for 14 days.</p>
+<h2 id="troubleshooting">Troubleshooting</h2>
+<ul>
+<li>Nobody hears anything: confirm that MicMixer outputs to <strong>CABLE Input</strong> and
+that the receiving application uses <strong>CABLE Output</strong> as its microphone.</li>
+<li>Others cannot hear the music: confirm that routing is active, and disable noise
+suppression, echo cancellation, and automatic gain control in the receiving app.</li>
+<li>Local monitoring is silent: enable monitoring and select your headphones or
+speakers as the monitor device.</li>
+<li>External application capture is silent: make sure the selected app is
+producing audio, and refresh the application list.</li>
+<li>A download fails: check the internet connection and look at the logs under
+<code>%LocalAppData%\MicMixer\logs</code>.</li>
+<li>An audio device was disconnected: reconnect it. MicMixer picks it up again by
+itself when routing is off, and its card disappears. While routing is on, the
+card stays until you stop routing, because the route keeps using the device it
+started with. <strong>Refresh devices</strong> in Settings › Devices reads the devices again
+at once, but stops routing first. Music that paused because the monitoring device
+was unplugged resumes when that device is back, not on a stand-in device.</li>
+<li>The secondary output shows &quot;device was not found&quot;: reconnect the device or
+select a new one. MicMixer never picks a replacement secondary device itself.</li>
+</ul>
+
+  </article>
+</main>
+
+<footer>
+  <div class="wrap">
+    <p>
+      <a href="index.html">MicMixer</a> ·
+      <a href="https://github.com/benjibutten/MicMixer">Source on GitHub</a> ·
+      <a href="privacy.html">Privacy policy</a>
+    </p>
+  </div>
+</footer>
+
+</body>
+</html>

@@ -29,6 +29,18 @@ dotnet publish .\src\MicMixer.Launcher\MicMixer.Launcher.csproj `
   -o .\artifacts\publish\win-x64
 ```
 
+## Guides on the website
+
+GitHub Pages serves `docs/` as it is. After changing the manual or a guide,
+write its HTML page again and commit both files:
+
+```powershell
+pwsh -File .\scripts\Build-Guides.ps1
+```
+
+A new guide also needs an entry in that script and in `docs/sitemap.xml`. CI
+fails when a page doesn't match its Markdown.
+
 ## Release notes
 
 Update [RELEASE_NOTES.md](RELEASE_NOTES.md) with user-visible changes in the

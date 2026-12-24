@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<!-- Written by scripts/Build-Guides.ps1 from the Markdown file with the same name. Edit that file. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Play music in FiveM without holding push-to-talk | MicMixer</title>
+<meta name="description" content="Play music through your mic in FiveM without holding push-to-talk. Set up a virtual cable, bind the talk key and keep the music going while your voice waits for a hotkey.">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://benjibutten.github.io/MicMixer/guides/fivem-music-through-mic.html">
+<meta property="og:title" content="Play music in FiveM without holding push-to-talk">
+<meta property="og:description" content="Play music through your mic in FiveM without holding push-to-talk. Set up a virtual cable, bind the talk key and keep the music going while your voice waits for a hotkey.">
+<meta property="og:image" content="https://benjibutten.github.io/MicMixer/assets/micmixer-main.png">
+<link rel="canonical" href="https://benjibutten.github.io/MicMixer/guides/fivem-music-through-mic.html">
+<link rel="icon" href="../assets/icon.png">
+<link rel="stylesheet" href="../assets/guide.css">
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap top-inner">
+    <img src="../assets/icon.png" alt="" width="64" height="64">
+    <a class="name" href="../index.html">MicMixer</a>
+    <nav class="top-links">
+      <a href="../index.html#use">What it's for</a>
+      <a href="../index.html#setup">Setup</a>
+      <a href="../index.html#guides">Guides</a>
+      <a href="https://github.com/benjibutten/MicMixer">GitHub</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <p class="crumb"><a href="../index.html#guides">← MicMixer</a> / <span>Play music in FiveM without holding push-to-talk</span></p>
+  <article class="doc">
+<h1 id="play-music-in-fivem-without-holding-push-to-talk">Play music in FiveM without holding push-to-talk</h1>
+<p>FiveM voice usually means a choice: hold the talk key all night to keep your
+music audible, or let the music cut out every time you release it. MicMixer
+removes that choice by giving your voice and your music <strong>separate</strong> rules.</p>
+<p>The game listens to one microphone, a virtual cable, and MicMixer decides what
+goes into it: your voice waits for your MicMixer hotkey, while the music flows
+continuously. MicMixer then holds down FiveM's push-to-talk key for exactly as
+long as it sends something, so FiveM transmits when there is voice or music on
+the cable and stays silent otherwise.</p>
+<h2 id="what-you-need">What you need</h2>
+<ul>
+<li><a href="https://vb-audio.com/Cable/">VB-CABLE</a> (or another virtual audio cable).</li>
+<li>MicMixer, installed and running. <a href="../index.html#setup">Setup</a> covers the
+download and the Windows warnings you'll click past.</li>
+<li>Your normal microphone.</li>
+</ul>
+<h2 id="step-1-route-micmixer-into-the-game">Step 1: Route MicMixer into the game</h2>
+<ol>
+<li>Install VB-CABLE and reboot if the installer asks. The MicMixer installer can
+do this for you; if it also named the cable, its ends are <em>MicMixer Input</em> and
+<em>MicMixer Output</em> instead of <em>CABLE Input</em> and <em>CABLE Output</em> below.</li>
+<li>In MicMixer's <strong>Settings › Devices</strong>, set <strong>Normal mic</strong> to your real microphone
+and <strong>Send the mix to</strong> to <em>CABLE Input (VB-Audio Virtual Cable)</em>, then click
+<strong>Save</strong>. If you don't use a voice changer, set <strong>Voice changer</strong> to <strong>Off</strong>.</li>
+<li>In FiveM's voice settings, set <strong>Input Device</strong> to <strong>CABLE Output</strong>, not
+<em>Default</em>. Both this and the voice chat mode are listed in the official
+<a href="https://docs.fivem.net/docs/game-references/profile-settings/">FiveM profile-settings reference</a>.</li>
+</ol>
+<h2 id="step-2-turn-on-push-to-talk-in-micmixer">Step 2: Turn on push-to-talk in MicMixer</h2>
+<ol>
+<li>Open <strong>Settings › Hotkey</strong> in MicMixer and set a <strong>Hotkey</strong>, for example a
+mouse side button or the key that feels natural for speaking.</li>
+<li>Turn on <strong>Use push-to-talk</strong> on the same page.</li>
+</ol>
+<p>While the hotkey is <em>not</em> held, MicMixer sends silence; while it is held, your
+voice goes through. This is the only talk key you press from now on.</p>
+<h2 id="step-3-let-micmixer-press-fivems-talk-key">Step 3: Let MicMixer press FiveM's talk key</h2>
+<p>FiveM's push-to-talk gets its own key that you never touch: MicMixer holds it
+down while it sends to the cable.</p>
+<ol>
+<li>On the same <strong>Settings › Hotkey</strong> page, turn on <strong>Hold a key while sending</strong>
+and keep <strong>F24</strong> in the list next to it. F13–F24 exist to Windows but not on a
+normal keyboard, so they never collide with chat or game controls. Don't pick
+a key that is also one of your MicMixer hotkeys; MicMixer warns you if you do.</li>
+<li>Click <strong>Save</strong>.</li>
+<li>In FiveM, set <strong>Voice Chat Mode</strong> to <strong>push-to-talk</strong>.</li>
+<li>Open the game's key bindings (<strong>Settings › Key Bindings</strong>) and select the
+<strong>Push to Talk</strong> binding. Back in MicMixer, click <strong>Send key once</strong>, switch to
+the game and start the binding there. MicMixer presses F24 after 5 seconds,
+and the binding should read <strong>F24</strong>. Clicking <strong>Send key once</strong> again cancels.</li>
+</ol>
+<p>FiveM's push-to-talk listens for keyboard keys even while the game is in the
+background, so this keeps working when you alt-tab to MicMixer or another
+window.</p>
+<h2 id="step-4-let-the-music-ignore-push-to-talk">Step 4: Let the music ignore push-to-talk</h2>
+<ol>
+<li>Add music: paste a YouTube link and click <strong>Download MP3</strong>, or point MicMixer
+at a folder of your own <code>.mp3</code> files.</li>
+<li>In the music card, turn on <strong>Music ignores push-to-talk</strong>.</li>
+<li>Click <strong>Enable</strong> in the main window and start a track.</li>
+</ol>
+<p>Now the music plays into the game continuously, and your voice only goes
+through while you hold the MicMixer hotkey. Release the key and the music keeps
+going while your mic goes quiet. When the music stops and you are not talking,
+MicMixer lets go of F24 a tenth of a second later and FiveM stops transmitting.</p>
+<p>Test it with another player: they should hear the music without you pressing
+anything, and your voice only while you hold the hotkey.</p>
+<h2 id="why-not-voice-activation">Why not voice activation?</h2>
+<p>FiveM also offers a voice-activated mode, and it seems like the natural fit for
+an always-open cable. It is less reliable here. In that mode FiveM, not
+MicMixer, decides when you are talking, and a server's voice resource can
+switch FiveM's input to a music mode in which it transmits all the time,
+silence included. Other players may then see your character's mouth move while
+you are quiet, even when there is nothing to hear. With push-to-talk on the key
+MicMixer holds, FiveM transmits only while MicMixer sends something.</p>
+<p>Server rules still apply. If the server blocks talking in some situations, for
+example while your character is downed, it blocks what MicMixer sends as well.
+Follow the server's rules about transmitting music.</p>
+<h2 id="checking-whats-live">Checking what's live</h2>
+<p>The tray icon and the optional overlay show the state at a glance:</p>
+<ul>
+<li>Green mic + purple music circle: both are going into the game.</li>
+<li>Red crossed-out mic + purple music: your voice is gated, music still playing.</li>
+<li>Amber headphones on the music circle: <strong>Monitor only</strong>. You're previewing a
+track, and it is <em>not</em> going into the game yet.</li>
+</ul>
+<p>Use <strong>Monitor only</strong> to line up the next song and set its volume before anyone
+else hears it, then turn it off to send it.</p>
+<h2 id="common-problems">Common problems</h2>
+<ul>
+<li><strong>Others hear nothing at all.</strong> Check that FiveM's <strong>Input Device</strong> is <em>CABLE
+Output</em>, that MicMixer sends to <em>CABLE Input</em>, and that routing is enabled.
+Then check that the game's <strong>Push to Talk</strong> binding reads <strong>F24</strong> (or the key
+you picked) and that <strong>Hold a key while sending</strong> is on and saved.</li>
+<li><strong>Your voice only gets through while the game window has focus.</strong> The <strong>Push to
+Talk</strong> binding is on a mouse button. FiveM only follows the keyboard in the
+background; bind F24 as in step 3.</li>
+<li><strong>Your voice is live all the time.</strong> <strong>Use push-to-talk</strong> is off in MicMixer.
+Without it MicMixer always sends your mic, and so always holds F24.</li>
+<li><strong>The music cuts out when you stop talking.</strong> <strong>Music ignores push-to-talk</strong> is
+off in the music card.</li>
+<li><strong>The key does nothing while a program running as administrator has focus.</strong>
+Windows keeps keys from a normal program away from programs running as
+administrator. MicMixer points this out in the main window and can restart
+itself as administrator.</li>
+<li><strong>Music sounds thin or filtered.</strong> Noise suppression in FiveM or the voice
+resource strips out music. Turn it off if the server's voice menu offers it.</li>
+<li><strong>You hear yourself.</strong> You've enabled local monitoring or a secondary output
+on a device you can hear. That's separate from the cable; see the
+<a href="../manual.html#local-monitoring">manual</a>.</li>
+</ul>
+<h2 id="next-step">Next step</h2>
+<p>To send your mic and your music to Discord as a single input too, see
+<a href="discord-single-input.html">Mic and music as one Discord input</a>.</p>
+
+  </article>
+</main>
+
+<footer>
+  <div class="wrap">
+    <p>
+      <a href="../index.html">MicMixer</a> ·
+      <a href="https://github.com/benjibutten/MicMixer">Source on GitHub</a> ·
+      <a href="../privacy.html">Privacy policy</a>
+    </p>
+  </div>
+</footer>
+
+</body>
+</html>

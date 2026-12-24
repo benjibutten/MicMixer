@@ -25,6 +25,12 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
+      - name: Check that the guide pages match their Markdown
+        shell: pwsh
+        run: |
+          ./scripts/Build-Guides.ps1
+          git diff --exit-code -- docs
+
       - name: Setup .NET SDK
         uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:

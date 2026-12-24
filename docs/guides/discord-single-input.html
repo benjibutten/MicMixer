@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<!-- Written by scripts/Build-Guides.ps1 from the Markdown file with the same name. Edit that file. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mic and music as one Discord input | MicMixer</title>
+<meta name="description" content="Send your microphone and your music to Discord as one input. Which devices to pick, and which Discord settings to turn off so the music comes through.">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://benjibutten.github.io/MicMixer/guides/discord-single-input.html">
+<meta property="og:title" content="Mic and music as one Discord input">
+<meta property="og:description" content="Send your microphone and your music to Discord as one input. Which devices to pick, and which Discord settings to turn off so the music comes through.">
+<meta property="og:image" content="https://benjibutten.github.io/MicMixer/assets/micmixer-main.png">
+<link rel="canonical" href="https://benjibutten.github.io/MicMixer/guides/discord-single-input.html">
+<link rel="icon" href="../assets/icon.png">
+<link rel="stylesheet" href="../assets/guide.css">
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap top-inner">
+    <img src="../assets/icon.png" alt="" width="64" height="64">
+    <a class="name" href="../index.html">MicMixer</a>
+    <nav class="top-links">
+      <a href="../index.html#use">What it's for</a>
+      <a href="../index.html#setup">Setup</a>
+      <a href="../index.html#guides">Guides</a>
+      <a href="https://github.com/benjibutten/MicMixer">GitHub</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <p class="crumb"><a href="../index.html#guides">← MicMixer</a> / <span>Mic and music as one Discord input</span></p>
+  <article class="doc">
+<h1 id="mic-and-music-as-one-discord-input">Mic and music as one Discord input</h1>
+<p>Discord only lets you pick <strong>one</strong> microphone. If you want your friends to hear
+both your voice and your music, you normally can't, because the music player
+and your mic are two different sources. MicMixer mixes them into a single
+virtual microphone that Discord treats as an ordinary input.</p>
+<p>This guide builds on <a href="fivem-music-through-mic.html">Play music in FiveM without holding
+push-to-talk</a>; the routing is the same, only the
+receiving app changes.</p>
+<h2 id="what-you-need">What you need</h2>
+<ul>
+<li><a href="https://vb-audio.com/Cable/">VB-CABLE</a> (or another virtual audio cable).</li>
+<li>MicMixer, installed and running. <a href="../index.html#setup">Setup</a> covers the
+download and the Windows warnings you'll click past.</li>
+<li>Discord.</li>
+</ul>
+<h2 id="step-1-route-micmixer-into-discord">Step 1: Route MicMixer into Discord</h2>
+<ol>
+<li>Install VB-CABLE and reboot if asked. The MicMixer installer can do this for
+you; if it also named the cable, its ends are <em>MicMixer Input</em> and
+<em>MicMixer Output</em> instead of <em>CABLE Input</em> and <em>CABLE Output</em> below.</li>
+<li>In MicMixer's <strong>Settings › Devices</strong>, set <strong>Normal mic</strong> to your real
+microphone and <strong>Send the mix to</strong> to <em>CABLE Input</em>, then click <strong>Save</strong>.
+Set <strong>Voice changer</strong> to <strong>Off</strong> if you don't use one.
+If virtual cables are new to you, the setup guide in <strong>Settings › General</strong>
+explains which end goes where.</li>
+<li>In Discord, open <strong>Settings → Voice &amp; Video</strong> and set <strong>Input Device</strong> to
+<strong>CABLE Output</strong>.</li>
+<li>Click <strong>Enable</strong> in MicMixer, say something, and watch Discord's input meter
+move.</li>
+</ol>
+<h2 id="step-2-turn-off-discords-audio-processing">Step 2: Turn off Discord's audio processing</h2>
+<p>Discord's noise suppression, echo cancellation, and automatic gain control are
+tuned for a bare voice. They muffle music, or duck it every time you speak.</p>
+<p>In <strong>Settings → Voice &amp; Video</strong>, turn <strong>off</strong>:</p>
+<ul>
+<li>Noise Suppression (including Krisp)</li>
+<li>Echo Cancellation</li>
+<li>Automatic Gain Control</li>
+<li>Advanced Voice Activity, if music keeps getting cut</li>
+</ul>
+<p>Set MicMixer's own levels instead, using the input meters in the app.</p>
+<h2 id="step-3-decide-how-voice-and-music-are-gated">Step 3: Decide how voice and music are gated</h2>
+<p>Two setups work well:</p>
+<ul>
+<li><strong>Open mic + music:</strong> leave push-to-talk off in both MicMixer and Discord.
+Your voice and music both flow continuously. Simple for hanging out.</li>
+<li><strong>Push-to-talk voice, continuous music:</strong> enable <strong>push-to-talk</strong> in MicMixer
+with a global hotkey, and turn on <strong>Music ignores push-to-talk</strong> in the music
+card. Now your voice only goes through while you hold the key, but the music
+keeps playing. Leave Discord itself on Voice Activity so it passes through
+whatever MicMixer sends.</li>
+</ul>
+<p>In the push-to-talk setup, keep Discord's own push-to-talk off. MicMixer does
+the gating, so it can keep the music going while it gates only your voice.</p>
+<h2 id="streaming-at-the-same-time">Streaming at the same time</h2>
+<p>If you also stream, don't capture the Discord/cable path for your stream audio.
+Use MicMixer's <strong>secondary output</strong> instead: it plays the full mic-plus-music
+mix on a separate device that OBS or Streamlabs can capture, independent of what
+Discord receives. See the <a href="../manual.html#secondary-output">manual</a>.</p>
+<h2 id="common-problems">Common problems</h2>
+<ul>
+<li><strong>Friends hear music but not you (or vice versa).</strong> Check the input meters in
+MicMixer. If only one source moves, that source's device or volume is the
+problem. If push-to-talk is on, hold the hotkey while testing your voice.</li>
+<li><strong>Music keeps dipping when you talk.</strong> Discord's Automatic Gain Control or
+noise suppression is still on. Turn them off (Step 2).</li>
+<li><strong>Robotic or gated music.</strong> Same cause: the suppression filters treat music
+as noise. Disable them on Discord's side.</li>
+<li><strong>No input at all in Discord.</strong> Discord's input must be <em>CABLE Output</em>, not
+<em>CABLE Input</em>, and MicMixer routing must be enabled.</li>
+</ul>
+
+  </article>
+</main>
+
+<footer>
+  <div class="wrap">
+    <p>
+      <a href="../index.html">MicMixer</a> ·
+      <a href="https://github.com/benjibutten/MicMixer">Source on GitHub</a> ·
+      <a href="../privacy.html">Privacy policy</a>
+    </p>
+  </div>
+</footer>
+
+</body>
+</html>

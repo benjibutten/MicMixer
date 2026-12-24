@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<!-- Written by scripts/Build-Guides.ps1 from the Markdown file with the same name. Edit that file. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MicMixer stream overlay | MicMixer</title>
+<meta name="description" content="Show the MicMixer mic and music status in OBS Studio or Streamlabs Desktop with a browser source.">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://benjibutten.github.io/MicMixer/stream-overlay.html">
+<meta property="og:title" content="MicMixer stream overlay">
+<meta property="og:description" content="Show the MicMixer mic and music status in OBS Studio or Streamlabs Desktop with a browser source.">
+<meta property="og:image" content="https://benjibutten.github.io/MicMixer/assets/micmixer-main.png">
+<link rel="canonical" href="https://benjibutten.github.io/MicMixer/stream-overlay.html">
+<link rel="icon" href="assets/icon.png">
+<link rel="stylesheet" href="assets/guide.css">
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap top-inner">
+    <img src="assets/icon.png" alt="" width="64" height="64">
+    <a class="name" href="index.html">MicMixer</a>
+    <nav class="top-links">
+      <a href="index.html#use">What it's for</a>
+      <a href="index.html#setup">Setup</a>
+      <a href="index.html#guides">Guides</a>
+      <a href="https://github.com/benjibutten/MicMixer">GitHub</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <p class="crumb"><a href="index.html#guides">← MicMixer</a> / <span>MicMixer stream overlay</span></p>
+  <article class="doc">
+<h1 id="micmixer-stream-overlay">MicMixer stream overlay</h1>
+<p>When streaming software captures a game as an individual process, desktop
+overlays such as MicMixer's status indicator are not part of the captured
+image, so viewers never see them. The stream overlay solves this: MicMixer serves
+the same overlay as a local web page that can be added as a <strong>browser source</strong>
+and layered on top of the game. This works with software that supports browser
+sources, including OBS Studio and Streamlabs Desktop.</p>
+<p>The page mirrors the desktop overlay exactly — the mic status dot, the music
+circle with its equalizer bars, and the optional level rings, with the same
+colors, glyphs, meter behavior, and 72 % opacity. It also mirrors the hidden
+state: while routing is stopped, the page renders nothing, so the stream
+behaves like the desktop.</p>
+<h2 id="enabling">Enabling</h2>
+<p>Check <strong>Serve the stream overlay</strong> in MicMixer's <strong>Settings › Overlay</strong> and click
+<strong>Save</strong>. MicMixer then starts a small web server bound to <code>127.0.0.1</code> (default
+port 4573, configurable below the checkbox). The page shows the overlay address,
+and the link can be opened in a normal browser to test it.</p>
+<p>The stream overlay works independently of the on-screen overlay indicator: either
+one, both, or neither can be enabled. The <strong>Level rings</strong> and
+<strong>Sensitivity</strong> settings apply to both overlays.</p>
+<h2 id="streaming-software-setup">Streaming software setup</h2>
+<ol>
+<li><p>Add a browser source to the scene. In OBS Studio and Streamlabs Desktop,
+choose <strong>Sources → + → Browser Source</strong>.</p>
+</li>
+<li><p>Paste the overlay address, e.g. <code>http://127.0.0.1:4573/</code>.</p>
+</li>
+<li><p>Set the source size to the overlay's 2:1 aspect. The overlay is vector
+graphics, so any size stays sharp; multiples of the native 116×58 keep the
+proportions exact:</p>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th>Width × Height</th>
+<th>Fits</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>232 × 116</code></td>
+<td>Discreet at 1080p — about the size of the desktop overlay.</td>
+</tr>
+<tr>
+<td><code>348 × 174</code></td>
+<td>Clearly visible at 1080p; discreet at 1440p.</td>
+</tr>
+<tr>
+<td><code>464 × 232</code></td>
+<td>Large at 1080p; comfortable at 1440p.</td>
+</tr>
+<tr>
+<td><code>580 × 290</code></td>
+<td>4K streams, or when the overlay should really stand out.</td>
+</tr>
+</tbody>
+</table></div>
+<p>The source can also be resized freely in the preview afterwards (hold
+<kbd>Shift</kbd> to break the aspect if ever needed) — the page re-scales
+without quality loss.</p>
+</li>
+<li><p>Place the source where the overlay should appear, typically a top corner,
+above the Game Capture source.</p>
+</li>
+</ol>
+<p>The page background is transparent, so the streaming software composites only the drawn indicators.
+When MicMixer is closed or restarting, the page hides itself and reconnects
+automatically with backoff — no interaction with the streaming software is needed.</p>
+<h3 id="url-parameters">URL parameters</h3>
+<div class="table-scroll"><table>
+<thead>
+<tr>
+<th>Parameter</th>
+<th>Effect</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>?opacity=1</code></td>
+<td>Fully opaque indicators (default mirrors the desktop overlay's <code>0.72</code>). Any value from <code>0.05</code> to <code>1</code> works.</td>
+</tr>
+<tr>
+<td><code>?debug=1</code></td>
+<td>Dark page background and a connection status line, for testing outside streaming software.</td>
+</tr>
+<tr>
+<td><code>?demo=1</code></td>
+<td>Shows a representative state with moving meters without connecting to MicMixer — useful for sizing and placing the Browser source while routing is stopped, since the live page shows nothing then. Optional <code>&amp;mic=live\|modded\|muted</code>, <code>&amp;music=sending\|monitorOnly\|blocked\|hidden</code>, and <code>&amp;meter=0</code> pick the shown state. Remove the parameter afterwards.</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="protocol">Protocol</h2>
+<p>The page connects to <code>ws://127.0.0.1:&lt;port&gt;/ws</code> and receives one compact JSON
+object per message. There are no client-to-server commands; the socket is a
+one-way status feed.</p>
+<p>State messages are pushed on connect and on every change:</p>
+<pre><code class="language-json">{&quot;type&quot;:&quot;state&quot;,&quot;mic&quot;:&quot;live&quot;,&quot;music&quot;:&quot;sending&quot;,&quot;meter&quot;:true,&quot;sensitivityDb&quot;:0}
+</code></pre>
+<ul>
+<li><code>mic</code>: <code>hidden</code>, <code>live</code>, <code>modded</code>, or <code>muted</code> — mirrors the tray icon and the
+desktop overlay's mic dot. <code>hidden</code> means routing is stopped and the page
+must render nothing.</li>
+<li><code>music</code>: <code>hidden</code>, <code>sending</code>, <code>monitorOnly</code>, or <code>blocked</code> — mirrors the
+desktop overlay's music circle.</li>
+<li><code>meter</code>: whether the level rings may be shown.</li>
+<li><code>sensitivityDb</code>: the meter calibration offset, applied by the page before
+mapping loudness onto the ring.</li>
+</ul>
+<p>While at least one page is connected and the volume meter is enabled, level
+frames are pushed on the same ~50 ms cadence that feeds the desktop overlay:</p>
+<pre><code class="language-json">{&quot;type&quot;:&quot;levels&quot;,&quot;op&quot;:0.42,&quot;or&quot;:0.18,&quot;mp&quot;:0.3,&quot;mr&quot;:0.12}
+</code></pre>
+<p><code>op</code>/<code>or</code> are the outgoing mix's sample peak and block RMS; <code>mp</code>/<code>mr</code> are the
+music branch's. The page runs the same decay, peak-hold, and color-ramp math
+as the desktop overlay, so both meters move identically.</p>
+<h2 id="performance-and-security">Performance and security</h2>
+<ul>
+<li>Without connected pages the server is idle: no level messages are produced,
+and the audio-thread level metering stays disabled unless the desktop
+overlay needs it.</li>
+<li>Level frames are coalesced per client — a stalled browser source simply skips
+frames and can never build a queue or block MicMixer.</li>
+<li>The server listens only on the loopback interface and carries only the
+status strings and level numbers shown above — no audio, no video, and no
+control commands. Other machines on the network cannot reach it.</li>
+<li>WebSocket handshakes that carry a foreign <code>Origin</code> header are refused.
+Browsers exempt WebSockets from the same-origin policy, so without this an
+arbitrary web page could read the status feed through the user's browser;
+only the overlay page's own origin (and clients without an <code>Origin</code>, such
+as native tools) may connect.</li>
+</ul>
+
+  </article>
+</main>
+
+<footer>
+  <div class="wrap">
+    <p>
+      <a href="index.html">MicMixer</a> ·
+      <a href="https://github.com/benjibutten/MicMixer">Source on GitHub</a> ·
+      <a href="privacy.html">Privacy policy</a>
+    </p>
+  </div>
+</footer>
+
+</body>
+</html>

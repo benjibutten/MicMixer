@@ -28,7 +28,7 @@ header.top { border-bottom: 1px solid var(--line); }
 .top-links a:hover { color: var(--text); text-decoration: underline; }
 
 /* Article */
-main { padding: 40px 0 8px; }
+main.wrap { padding-top: 40px; padding-bottom: 8px; }
 .crumb { font-size: 0.9rem; color: var(--muted); margin-bottom: 22px; }
 .crumb a { color: var(--muted); text-decoration: none; }
 .crumb a:hover { color: var(--text); text-decoration: underline; }
@@ -90,8 +90,6 @@ main { padding: 40px 0 8px; }
 .doc th { background: var(--bg-soft); font-weight: 600; }
 
 .doc hr { border: 0; border-top: 1px solid var(--line); margin: 28px 0; }
-
-.doc-error { padding: 20px 0; color: var(--muted); }
 
 footer { border-top: 1px solid var(--line); margin-top: 44px; padding: 26px 0 40px; color: var(--muted); font-size: 0.9rem; }
 footer p { margin-bottom: 6px; }
